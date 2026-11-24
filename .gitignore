@@ -4,8 +4,17 @@ obj/
 *.user
 *.suo
 *.bak
+*.bak.*
 .vs/
 *.db
+
+# Cấu hình môi trường (Bảo mật)
+appsettings.Development.json
+appsettings.Production.json
+
+# Uploads (không đẩy ảnh lên GitHub)
+uploads/
+backend/EProject.API/wwwroot/uploads/
 
 # React / Node.js
 node_modules/
@@ -31,12 +40,3 @@ ios/Pods/
 # OS
 .DS_Store
 Thumbs.db
-# Cấu hình môi trường (Bảo mật)
-appsettings.Development.json
-appsettings.Production.json
-
-# File Backup và Test
-*.bak
-*.bak.*
-wwwroot/uploads/
-

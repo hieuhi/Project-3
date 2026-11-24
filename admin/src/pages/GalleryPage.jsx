@@ -131,9 +131,9 @@ function GalleryPage() {
                   <div style={{ height: 200, overflow: "hidden", background: "#f0f0f0", position: "relative" }}>
                     <Image
                       alt={item.caption}
-                      src={`http://localhost:5186${item.imageUrl}`}
+                      src={`https://heritagetrail-edcrd3cqeqbfgaff.indiasouthcentral-01.azurewebsites.net${item.imageUrl}`}
                       style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                      preview={{ src: `http://localhost:5186${item.imageUrl}` }}
+                      preview={{ src: `https://heritagetrail-edcrd3cqeqbfgaff.indiasouthcentral-01.azurewebsites.net${item.imageUrl}` }}
                     />
                     {!item.isActive && (
                       <Tag color="red" style={{ position: "absolute", top: 10, left: 10 }}>Đã ẩn</Tag>

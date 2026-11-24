@@ -248,7 +248,7 @@ function OtherLocationsPage() {
           <Space wrap size="middle">
             {imageList.map((img) => (
               <div key={img.id} style={{ border: img.isPrimary ? "2px solid #4f46e5" : "1px solid #e5e7eb", padding: 8, borderRadius: 8, position: "relative", background: "#fff" }}>
-                <Image src={`http://localhost:5186${img.imageUrl}`} width={150} height={100} style={{ objectFit: "cover", borderRadius: 4 }} />
+                <Image src={`https://heritagetrail-edcrd3cqeqbfgaff.indiasouthcentral-01.azurewebsites.net${img.imageUrl}`} width={150} height={100} style={{ objectFit: "cover", borderRadius: 4 }} />
                 <div style={{ marginTop: 8, display: "flex", gap: 4, justifyContent: "center" }}>
                   <Popconfirm title="Xóa ảnh này?" onConfirm={() => handleDeleteImage(img.id)}>
                     <Button size="small" danger icon={<DeleteOutlined />} />

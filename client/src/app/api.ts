@@ -1,4 +1,4 @@
-export const API_BASE_URL = "http://localhost:5186";
+export const API_BASE_URL = "https://heritagetrail-edcrd3cqeqbfgaff.indiasouthcentral-01.azurewebsites.net";
 
 export async function apiRequest(endpoint: string, options: RequestInit = {}) {
   const token = localStorage.getItem("eproject_token");
