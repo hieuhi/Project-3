@@ -1,0 +1,72 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Libre+Caslon+Display&display=swap');
+@import 'tailwindcss';
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-width: 320px;
+    background: #f4efe6;
+    font-family: 'DM Sans', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .font-serif {
+    font-family: 'Libre Caslon Display', Georgia, serif;
+  }
+
+  button,
+  a,
+  select {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: #9b3c2d;
+    color: #fff;
+  }
+}
+
+@layer components {
+  .page-section {
+    @apply mx-auto max-w-[1440px] px-5 py-24 sm:px-8 lg:px-12 lg:py-28;
+  }
+
+  .eyebrow {
+    @apply text-[10px] font-bold uppercase tracking-[0.22em];
+  }
+
+  .primary-button {
+    @apply inline-flex min-h-13 items-center gap-4 bg-[#9b3c2d] px-6 py-3 text-xs font-bold uppercase tracking-[0.18em] text-white transition hover:bg-[#7d3024];
+  }
+
+  .secondary-button {
+    @apply inline-flex min-h-12 items-center gap-4 border border-[#a99884] px-6 py-3 text-xs font-bold uppercase tracking-[0.18em] transition hover:border-[#9b3c2d] hover:bg-[#9b3c2d] hover:text-white;
+  }
+
+  .field-label {
+    @apply mb-2 block text-[10px] font-bold uppercase tracking-[0.18em] text-[#665c53];
+  }
+
+  .field-control {
+    @apply min-h-13 w-full border border-[#c8baaa] bg-[#fffdf8] px-4 py-3 text-sm text-[#29241f] outline-none transition placeholder:text-[#9b9187] focus:border-[#9b3c2d] focus:ring-1 focus:ring-[#9b3c2d];
+  }
+
+  .filter-button {
+    @apply shrink-0 border border-[#c8baaa] px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] transition hover:border-[#9b3c2d] hover:text-[#9b3c2d];
+  }
+
+  .filter-button-active {
+    @apply border-[#9b3c2d] bg-[#9b3c2d] text-white hover:text-white;
+  }
+}
+
+.map-pattern {
+  background-image:
+    linear-gradient(32deg, transparent 46%, rgba(112, 93, 72, 0.24) 47%, rgba(112, 93, 72, 0.24) 49%, transparent 50%),
+    linear-gradient(115deg, transparent 45%, rgba(255, 253, 248, 0.6) 46%, rgba(255, 253, 248, 0.6) 50%, transparent 51%),
+    repeating-linear-gradient(0deg, transparent, transparent 58px, rgba(112, 93, 72, 0.12) 59px, rgba(112, 93, 72, 0.12) 60px),
+    repeating-linear-gradient(90deg, transparent, transparent 74px, rgba(112, 93, 72, 0.12) 75px, rgba(112, 93, 72, 0.12) 76px);
+}

@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="EProject.API/EProject.API.csproj" />
+  <Project Path="EProject.Application/EProject.Application.csproj" />
+  <Project Path="EProject.Domain/EProject.Domain.csproj" />
+  <Project Path="EProject.Infrastructure/EProject.Infrastructure.csproj" />
+</Solution>
