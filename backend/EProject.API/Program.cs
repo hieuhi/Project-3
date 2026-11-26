@@ -21,19 +21,22 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// CORS for local Client Web development
+// CORS Configuration
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("ClientWeb", policy =>
     {
+        var allowedOrigins = builder.Configuration
+            .GetSection("Cors:AllowedOrigins")
+            .Get<string[]>() ?? new[] { "http://localhost:5173", "http://localhost:5174" };
+
         policy
-            .WithOrigins(
-                "http://localhost:5173",
-                "http://localhost:5174")
+            .WithOrigins(allowedOrigins)
             .AllowAnyHeader()
-            .AllowAnyMethod();
+            .AllowAnyMethod()
+            .AllowCredentials();
     });
-});        
+});
 
 // Application services
 builder.Services.AddScoped<IPasswordHasher, PasswordHasherService>();
