@@ -1,0 +1,32 @@
+name: Deploy Admin to Azure
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'admin/**' ]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+          cache-dependency-path: './admin/package-lock.json'
+
+      - name: Install dependencies & Build
+        working-directory: ./admin
+        run: |
+          npm ci
+          npm run build
+
+      - name: Deploy to Azure Web App
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: 'heritagetrail-admin' # Thay bằng tên App Service thực tế
+          publish-profile: ${{ secrets.AZURE_ADMIN_PUBLISH_PROFILE }}
+          package: ./admin/dist
