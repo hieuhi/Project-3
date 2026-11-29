@@ -12,6 +12,7 @@ import {
   uploadFile, addSiteImage, deleteSiteImage, setPrimaryImage
 } from "../services/heritageSiteService";
 import { getActive as getCategories } from "../services/categoryService";
+import { resolveImageUrl } from "../services/api";
 
 function HeritageSitesPage() {
   const [data, setData] = useState([]);
@@ -290,7 +291,7 @@ function HeritageSitesPage() {
           <Space wrap size="middle">
             {imageList.map((img) => (
               <div key={img.id} style={{ border: img.isPrimary ? "2px solid #4f46e5" : "1px solid #e5e7eb", padding: 8, borderRadius: 8, position: "relative", background: "#fff" }}>
-                <Image src={resolveImageUrl(img.imageUrl)} width={150} height={100} style={{ objectFit: "cover", borderRadius: 4 }} />
+                <Image src={resolveImageUrl(img.imageUrl)} fallback="https://placehold.co/600x400?text=No+Image" width={150} height={100} style={{ objectFit: "cover", borderRadius: 4 }} />
                 <div style={{ marginTop: 8, display: "flex", gap: 4, justifyContent: "center" }}>
                   {!img.isPrimary && <Button size="small" icon={<StarOutlined />} onClick={() => handleSetPrimary(img.id)} title="Đặt làm ảnh đại diện" />}
                   <Popconfirm title="Xóa ảnh này?" onConfirm={() => handleDeleteImage(img.id)}><Button size="small" danger icon={<DeleteOutlined />} /></Popconfirm>

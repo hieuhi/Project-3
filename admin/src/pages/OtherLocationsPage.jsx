@@ -11,6 +11,7 @@ import {
   getAll, create, update, remove,
   uploadFile, addSiteImage, deleteSiteImage
 } from "../services/otherLocationService";
+import { resolveImageUrl } from "../services/api";
 
 function OtherLocationsPage() {
   const [data, setData] = useState([]);
@@ -248,7 +249,7 @@ function OtherLocationsPage() {
           <Space wrap size="middle">
             {imageList.map((img) => (
               <div key={img.id} style={{ border: img.isPrimary ? "2px solid #4f46e5" : "1px solid #e5e7eb", padding: 8, borderRadius: 8, position: "relative", background: "#fff" }}>
-                <Image src={resolveImageUrl(img.imageUrl)} width={150} height={100} style={{ objectFit: "cover", borderRadius: 4 }} />
+                <Image src={resolveImageUrl(img.imageUrl)} fallback="https://placehold.co/600x400?text=No+Image" width={150} height={100} style={{ objectFit: "cover", borderRadius: 4 }} />
                 <div style={{ marginTop: 8, display: "flex", gap: 4, justifyContent: "center" }}>
                   <Popconfirm title="Xóa ảnh này?" onConfirm={() => handleDeleteImage(img.id)}>
                     <Button size="small" danger icon={<DeleteOutlined />} />

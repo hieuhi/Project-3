@@ -67,7 +67,7 @@ export function Home() {
   return (
       <main>
         <section className="relative min-h-[760px] overflow-hidden bg-[#2b201a] text-white">
-          <img src={heroImage} alt="Hero" className="absolute inset-0 h-full w-full object-cover" />
+          <img src={heroImage} onError={(e:any) => { e.target.onerror = null; e.target.src = "https://placehold.co/600x400?text=No+Image"; }} alt="Hero" className="absolute inset-0 h-full w-full object-cover" />
           <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(26,18,14,.9)_0%,rgba(26,18,14,.58)_43%,rgba(26,18,14,.16)_75%),linear-gradient(0deg,rgba(26,18,14,.5),transparent_50%)]" />
           <div className="relative mx-auto flex min-h-[760px] max-w-[1440px] items-center px-5 pb-32 pt-36 sm:px-8 lg:px-12">
             <div className="max-w-3xl">
@@ -113,7 +113,7 @@ export function Home() {
         </section>
 
         <section className="grid bg-[#25201d] text-white lg:grid-cols-2">
-          <div className="relative min-h-[560px]"><img src={galleryImages[4].src} alt="" className="absolute inset-0 h-full w-full object-cover" /></div>
+          <div className="relative min-h-[560px]"><img src={galleryImages[4].src} onError={(e:any) => { e.target.onerror = null; e.target.src = "https://placehold.co/600x400?text=No+Image"; }} alt="" className="absolute inset-0 h-full w-full object-cover" /></div>
           <div className="flex items-center px-6 py-20 sm:px-12 lg:px-20">
             <div className="max-w-xl">
               <p className="eyebrow text-[#e8bd76]">{t('moreThanMonuments')}</p>
@@ -147,7 +147,7 @@ export function Home() {
             <div className="mt-10 grid auto-rows-[220px] gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {galleryImages.slice(0, 4).map((img, i) => (
                   <Link to="/gallery" key={img.src} className={`overflow-hidden ${i === 0 ? 'sm:row-span-2' : ''} ${i === 2 ? 'lg:col-span-2' : ''}`}>
-                    <img src={img.src} alt={img.title} className="h-full w-full object-cover transition duration-700 hover:scale-105" />
+                    <img src={img.src} onError={(e:any) => { e.target.onerror = null; e.target.src = "https://placehold.co/600x400?text=No+Image"; }} alt={img.title} className="h-full w-full object-cover transition duration-700 hover:scale-105" />
                   </Link>
               ))}
             </div>
@@ -340,11 +340,11 @@ export function HeritageDetailPage() {
           <div className="mx-auto max-w-[1440px]">
             <SectionTitle eyebrow={t('detailLookCloser')} title={`${site.name} in detail`} intro={t('detailSelectImg')} inverted />
             <div className="mt-10 grid gap-3 lg:grid-cols-[1.6fr_.8fr]">
-              <div className="h-[480px] overflow-hidden bg-black/20"><img src={siteGallery[activeImage]?.src} alt={siteGallery[activeImage]?.alt} className="h-full w-full object-cover" /></div>
+              <div className="h-[480px] overflow-hidden bg-black/20"><img src={siteGallery[activeImage]?.src} onError={(e:any) => { e.target.onerror = null; e.target.src = "https://placehold.co/600x400?text=No+Image"; }} alt={siteGallery[activeImage]?.alt} className="h-full w-full object-cover" /></div>
               <div className="grid grid-cols-3 gap-3 lg:grid-cols-1">
                 {siteGallery.map((image: any, index: number) => (
                     <button key={`${image.src}-${index}`} onClick={() => setActiveImage(index)} className={`h-32 overflow-hidden border-2 lg:h-[112px] ${activeImage === index ? 'border-[#e8bd76]' : 'border-transparent'}`}>
-                      <img src={image.src} alt="" className="h-full w-full object-cover" />
+                      <img src={image.src} onError={(e:any) => { e.target.onerror = null; e.target.src = "https://placehold.co/600x400?text=No+Image"; }} alt="" className="h-full w-full object-cover" />
                     </button>
                 ))}
               </div>
@@ -600,7 +600,7 @@ export function GalleryPage() {
             <div className="grid auto-rows-[250px] gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {gallery.map((image, index) => (
                 <div key={index} className={`group relative overflow-hidden ${index % 5 === 0 ? 'sm:row-span-2' : ''} ${index % 7 === 0 ? 'lg:col-span-2' : ''}`}>
-                  <img src={image.src} alt={image.title} className="h-full w-full object-cover transition duration-700 group-hover:scale-110" />
+                  <img src={image.src} onError={(e:any) => { e.target.onerror = null; e.target.src = "https://placehold.co/600x400?text=No+Image"; }} alt={image.title} className="h-full w-full object-cover transition duration-700 group-hover:scale-110" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent opacity-0 transition group-hover:opacity-100 flex items-end p-5"><p className="text-white font-serif text-xl">{image.title}</p></div>
                 </div>
               ))}
