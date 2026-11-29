@@ -32,6 +32,8 @@ function HeritageSitesPage() {
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [imageSite, setImageSite] = useState(null);
   const [imageList, setImageList] = useState([]);
+  const [urlInput, setUrlInput] = useState('');
+  const [addingByUrl, setAddingByUrl] = useState(false);
   const [uploading, setUploading] = useState(false);
 
   async function load() {
@@ -155,6 +157,26 @@ function HeritageSitesPage() {
     return false;
   }
 
+  async function handleAddByUrl() {
+    if (!urlInput.trim()) return;
+    setAddingByUrl(true);
+    try {
+      await addSiteImage(imageSite.id, {
+        imageUrl: urlInput.trim(),
+        caption: '',
+        isPrimary: imageList.length === 0,
+        displayOrder: imageList.length
+      });
+      message.success('Đã thêm ảnh từ URL');
+      setUrlInput('');
+      await loadImages(imageSite.id);
+      load();
+    } catch (err) {
+      message.error(err.message || 'Thêm thất bại');
+    } finally {
+      setAddingByUrl(false);
+    }
+  }
   async function handleDeleteImage(imageId) {
     try {
       await deleteSiteImage(imageId);
@@ -239,10 +261,28 @@ function HeritageSitesPage() {
 
       {/* Modal Quản lý Ảnh */}
       <Modal title={`Quản lý ảnh: ${imageSite?.name}`} open={imageModalOpen} onCancel={() => setImageModalOpen(false)} footer={null} width={700}>
-        <div style={{ marginBottom: 16 }}>
+        <div style={{ marginBottom: 12 }}>
           <Upload accept="image/*" showUploadList={false} beforeUpload={handleUpload} disabled={uploading}>
             <Button icon={<UploadOutlined />} loading={uploading}>Tải ảnh lên</Button>
           </Upload>
+        </div>
+        <div style={{ marginBottom: 16, display: 'flex', gap: 8 }}>
+          <Input
+            placeholder="Hoặc dán URL ảnh (https://...)"
+            value={urlInput}
+            onChange={(e) => setUrlInput(e.target.value)}
+            onPressEnter={handleAddByUrl}
+            style={{ flex: 1 }}
+            allowClear
+          />
+          <Button
+            type="primary"
+            onClick={handleAddByUrl}
+            loading={addingByUrl}
+            disabled={!urlInput.trim()}
+          >
+            Thêm từ URL
+          </Button>
         </div>
         {imageList.length === 0 ? (
           <Empty description="Chưa có ảnh nào" />
@@ -250,7 +290,7 @@ function HeritageSitesPage() {
           <Space wrap size="middle">
             {imageList.map((img) => (
               <div key={img.id} style={{ border: img.isPrimary ? "2px solid #4f46e5" : "1px solid #e5e7eb", padding: 8, borderRadius: 8, position: "relative", background: "#fff" }}>
-                <Image src={`https://heritagetrail-edcrd3cqeqbfgaff.indiasouthcentral-01.azurewebsites.net${img.imageUrl}`} width={150} height={100} style={{ objectFit: "cover", borderRadius: 4 }} />
+                <Image src={resolveImageUrl(img.imageUrl)} width={150} height={100} style={{ objectFit: "cover", borderRadius: 4 }} />
                 <div style={{ marginTop: 8, display: "flex", gap: 4, justifyContent: "center" }}>
                   {!img.isPrimary && <Button size="small" icon={<StarOutlined />} onClick={() => handleSetPrimary(img.id)} title="Đặt làm ảnh đại diện" />}
                   <Popconfirm title="Xóa ảnh này?" onConfirm={() => handleDeleteImage(img.id)}><Button size="small" danger icon={<DeleteOutlined />} /></Popconfirm>

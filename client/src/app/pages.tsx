@@ -19,7 +19,7 @@ import {
   regions,
   sites,
 } from './data';
-import { apiRequest } from './api';
+import { apiRequest, resolveImageUrl } from './api';
 import { useLanguage } from './LanguageContext';
 import { login, register, getCurrentUser, logout, isAuthenticated } from './auth';
 
@@ -37,7 +37,7 @@ export function Home() {
       .then((res: any) => {
         setApiSites(res.map((s: any) => ({
           slug: s.slug, name: s.name, category: s.categoryName, region: 'Việt Nam', city: s.location, era: 'Di sản', sortYear: 2024,
-          image: s.primaryImageUrl ? `https://heritagetrail-edcrd3cqeqbfgaff.indiasouthcentral-01.azurewebsites.net${s.primaryImageUrl}` : 'https://placehold.co/600x400?text=No+Image',
+          image: s.primaryImageUrl ? resolveImageUrl(s.primaryImageUrl) : 'https://placehold.co/600x400?text=No+Image',
           description: s.shortDescription || '', history: '', architecture: '', significance: ''
         })));
       }).catch(console.error);
@@ -49,7 +49,7 @@ export function Home() {
           return {
             slug: p.slug, title: p.title, type: 'Sự kiện', day: d.getDate().toString().padStart(2, '0'), month: 'Th' + (d.getMonth() + 1),
             fullDate: d.toLocaleDateString('vi-VN'), place: p.location || 'Việt Nam',
-            image: p.coverImageUrl ? `https://heritagetrail-edcrd3cqeqbfgaff.indiasouthcentral-01.azurewebsites.net${p.coverImageUrl}` : 'https://placehold.co/600x400?text=Event',
+            image: p.coverImageUrl ? resolveImageUrl(p.coverImageUrl) : 'https://placehold.co/600x400?text=Event',
             summary: p.shortDescription || '', schedule: [], date: p.startDate
           };
         }));
@@ -208,7 +208,7 @@ export function HeritageSitesPage() {
     apiRequest('/api/heritage-sites?pageSize=100').then((res: any) => {
       setApiSites(res.items.map((s: any) => ({
         slug: s.slug, name: s.name, category: s.categoryName, region: 'Việt Nam', city: s.location, era: 'Di sản', sortYear: 2024,
-        image: s.primaryImageUrl ? `https://heritagetrail-edcrd3cqeqbfgaff.indiasouthcentral-01.azurewebsites.net${s.primaryImageUrl}` : 'https://placehold.co/600x400?text=No+Image',
+        image: s.primaryImageUrl ? resolveImageUrl(s.primaryImageUrl) : 'https://placehold.co/600x400?text=No+Image',
         description: s.shortDescription || '', history: '', architecture: '', significance: ''
       })));
     }).catch(console.error);
@@ -268,7 +268,7 @@ export function HeritageDetailPage() {
       const primary = res.images?.find((i:any) => i.isPrimary)?.imageUrl || res.images?.[0]?.imageUrl;
       setSite({
         id: res.id, slug: res.slug, name: res.name, category: res.categoryName, region: 'Việt Nam', city: res.location, era: 'Di sản',
-        image: primary ? `https://heritagetrail-edcrd3cqeqbfgaff.indiasouthcentral-01.azurewebsites.net${primary}` : 'https://placehold.co/600x400?text=No+Image',
+        image: primary ? resolveImageUrl(primary) : 'https://placehold.co/600x400?text=No+Image',
         description: res.shortDescription || '', history: res.historicalBackground || '', architecture: res.architectureAndSignificance || '', significance: '',
         images: res.images || []
       });
@@ -308,7 +308,7 @@ export function HeritageDetailPage() {
   if (loading) return <div className="p-20 text-center">Đang tải...</div>;
   if (!site) return <NotFoundPage />;
 
-  const siteGallery = site.images && site.images.length > 0 ? site.images.map((img:any) => ({ src: `https://heritagetrail-edcrd3cqeqbfgaff.indiasouthcentral-01.azurewebsites.net${img.imageUrl}`, alt: site.name })) : [{ src: site.image, alt: site.name }];
+  const siteGallery = site.images && site.images.length > 0 ? site.images.map((img:any) => ({ src: resolveImageUrl(img.imageUrl), alt: site.name })) : [{ src: site.image, alt: site.name }];
 
   return (
       <main>
@@ -414,7 +414,7 @@ export function ExplorePage() {
     apiRequest('/api/heritage-sites?pageSize=100').then((res: any) => {
       setApiSites(res.items.map((s: any) => ({
         slug: s.slug, name: s.name, category: s.categoryName, region: 'Việt Nam', city: s.location, era: 'Di sản', sortYear: 2024,
-        image: s.primaryImageUrl ? `https://heritagetrail-edcrd3cqeqbfgaff.indiasouthcentral-01.azurewebsites.net${s.primaryImageUrl}` : 'https://placehold.co/600x400?text=No+Image',
+        image: s.primaryImageUrl ? resolveImageUrl(s.primaryImageUrl) : 'https://placehold.co/600x400?text=No+Image',
         description: s.shortDescription || '', history: '', architecture: '', significance: ''
       })));
     }).catch(console.error);
@@ -486,7 +486,7 @@ export function EventsPage() {
     apiRequest('/api/programmes').then((res: any) => {
       setApiProgrammes(res.filter((p: any) => p.isActive).map((p: any) => {
         const d = new Date(p.startDate);
-        return { slug: p.slug, title: p.title, type: 'Sự kiện', day: d.getDate().toString().padStart(2, '0'), month: 'Th' + (d.getMonth() + 1), fullDate: d.toLocaleDateString('vi-VN'), place: p.location || 'Việt Nam', image: p.coverImageUrl ? `https://heritagetrail-edcrd3cqeqbfgaff.indiasouthcentral-01.azurewebsites.net${p.coverImageUrl}` : 'https://placehold.co/600x400?text=Event', summary: p.shortDescription || '', schedule: [], date: p.startDate };
+        return { slug: p.slug, title: p.title, type: 'Sự kiện', day: d.getDate().toString().padStart(2, '0'), month: 'Th' + (d.getMonth() + 1), fullDate: d.toLocaleDateString('vi-VN'), place: p.location || 'Việt Nam', image: p.coverImageUrl ? resolveImageUrl(p.coverImageUrl) : 'https://placehold.co/600x400?text=Event', summary: p.shortDescription || '', schedule: [], date: p.startDate };
       }));
     }).finally(() => setLoading(false));
   }, []);
@@ -528,7 +528,7 @@ export function EventDetailPage() {
     apiRequest('/api/programmes').then((res: any) => {
       const found = res.find((p: any) => p.slug === slug);
       if (found) {
-        setEvent({ id: found.id, slug: found.slug, title: found.title, type: 'Sự kiện', place: found.location || 'Việt Nam', image: found.coverImageUrl ? `https://heritagetrail-edcrd3cqeqbfgaff.indiasouthcentral-01.azurewebsites.net${found.coverImageUrl}` : 'https://placehold.co/600x400?text=Event', summary: found.fullDescription || '', date: new Date(found.startDate).toLocaleDateString('vi-VN') });
+        setEvent({ id: found.id, slug: found.slug, title: found.title, type: 'Sự kiện', place: found.location || 'Việt Nam', image: found.coverImageUrl ? resolveImageUrl(found.coverImageUrl) : 'https://placehold.co/600x400?text=Event', summary: found.fullDescription || '', date: new Date(found.startDate).toLocaleDateString('vi-VN') });
       }
     }).finally(() => setLoading(false));
   }, [slug]);
@@ -586,7 +586,7 @@ export function GalleryPage() {
 
   useEffect(() => {
     apiRequest('/api/gallery').then((res: any) => {
-      setGallery(res.filter((img: any) => img.isActive).map((img: any) => ({ src: `https://heritagetrail-edcrd3cqeqbfgaff.indiasouthcentral-01.azurewebsites.net${img.imageUrl}`, title: img.caption || 'Hình ảnh di sản' })));
+      setGallery(res.filter((img: any) => img.isActive).map((img: any) => ({ src: resolveImageUrl(img.imageUrl), title: img.caption || 'Hình ảnh di sản' })));
     }).finally(() => setLoading(false));
   }, []);
 

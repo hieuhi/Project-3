@@ -53,3 +53,9 @@ export async function apiRequest(endpoint, options = {}) {
 
   return data;
 }
+// Helper: Nếu URL là external (http/https) thì dùng nguyên, nếu là relative thì ghép với API base
+export function resolveImageUrl(url) {
+  if (!url) return 'https://placehold.co/600x400?text=No+Image';
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  return `${API_BASE_URL}${url}`;
+}
