@@ -1,4 +1,4 @@
-import { apiRequest } from './api';
+﻿import { apiRequest } from './api';
 
 export function saveToken(token: string) { localStorage.setItem('eproject_token', token); }
 export function getToken() { return localStorage.getItem('eproject_token'); }
@@ -28,9 +28,23 @@ export async function login(username: string, password: string) {
   return res;
 }
 
-export async function register(username: string, email: string, password: string, fullName: string) {
+// Cập nhật hàm register để nhận thêm dateOfBirth
+export async function register(username: string, email: string, password: string, fullName: string, dateOfBirth?: string) {
   return apiRequest("/api/Auth/register", {
     method: "POST",
-    body: JSON.stringify({ username, email, password, fullName }),
+    body: JSON.stringify({ username, email, password, fullName, dateOfBirth }),
+  });
+}
+
+// Hàm mới: Lấy thông tin cá nhân đầy đủ
+export async function getMyProfile() {
+  return apiRequest("/api/User/profile");
+}
+
+// Hàm mới: Cập nhật thông tin cá nhân
+export async function updateMyProfile(data: any) {
+  return apiRequest("/api/User/profile", {
+    method: "PUT",
+    body: JSON.stringify(data),
   });
 }

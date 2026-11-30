@@ -1,4 +1,4 @@
-using EProject.Application.Abstractions.Security;
+﻿using EProject.Application.Abstractions.Security;
 using EProject.Application.Abstractions.Users;
 using EProject.Application.Common;
 using EProject.Domain.Entities;
@@ -103,6 +103,9 @@ public sealed class RegisterService
         user.Profile = new UserProfile
         {
             FullName = fullName,
+            DateOfBirth = request.DateOfBirth,
+            PhoneNumber = request.PhoneNumber?.Trim(),
+            Occupation = request.Occupation?.Trim(),
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };

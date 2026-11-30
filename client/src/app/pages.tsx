@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+﻿import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
   Field,
@@ -21,7 +21,7 @@ import {
 } from './data';
 import { apiRequest, resolveImageUrl } from './api';
 import { useLanguage } from './LanguageContext';
-import { login, register, getCurrentUser, logout, isAuthenticated } from './auth';
+import { login, register, getCurrentUser, logout, isAuthenticated, getMyProfile, updateMyProfile } from './auth';
 
 export function Home() {
   const navigate = useNavigate();
@@ -686,10 +686,11 @@ export function RegisterPage() {
     const email = String(data.get('email') || '');
     const password = String(data.get('password') || '');
     const confirmPassword = String(data.get('confirmPassword') || '');
+    const dateOfBirth = String(data.get('dateOfBirth') || '');
 
     if (password !== confirmPassword) { setErrorMsg('Mật khẩu xác nhận không khớp.'); setState('error'); return; }
     try {
-      await register(username, email, password, fullName);
+      await register(username, email, password, fullName, dateOfBirth || undefined);
       navigate('/login');
     } catch (err: any) { setErrorMsg(err.message || 'Đăng ký thất bại.'); setState('error'); }
   }
@@ -706,6 +707,7 @@ export function RegisterPage() {
                 <label className="block"><span className="field-label">Tên đăng nhập</span><input className="field-control" name="username" type="text" required minLength={3} /></label>
                 <label className="block"><span className="field-label">Họ và tên</span><input className="field-control" name="fullName" type="text" required minLength={2} /></label>
                 <label className="block"><span className="field-label">Email</span><input className="field-control" name="email" type="email" required /></label>
+                <label className="block"><span className="field-label">Ngày sinh</span><input className="field-control" name="dateOfBirth" type="date" /></label>
                 <label className="block"><span className="field-label">Mật khẩu</span><input className="field-control" name="password" type="password" required minLength={6} /></label>
                 <label className="block"><span className="field-label">Xác nhận mật khẩu</span><input className="field-control" name="confirmPassword" type="password" required minLength={6} /></label>
               </div>
@@ -717,7 +719,6 @@ export function RegisterPage() {
       </main>
   );
 }
-
 export function LoginPage() {
   const navigate = useNavigate();
   const [state, setState] = useState<'idle' | 'submitting' | 'error'>('idle');
@@ -754,63 +755,78 @@ export function LoginPage() {
 export function ProfilePage() {
   const navigate = useNavigate();
   const [user, setUser] = useState<any>(null);
+  const [profile, setProfile] = useState<any>({});
   const [queries, setQueries] = useState<any[]>([]);
   const [interests, setInterests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'queries' | 'interests'>('queries');
+  
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   useEffect(() => {
     const u = getCurrentUser();
-    if (!u) {
-      navigate('/login');
-      return;
-    }
+    if (!u) { navigate('/login'); return; }
     setUser(u);
 
     Promise.all([
+      getMyProfile().catch(() => ({})),
       apiRequest('/api/queries/my').catch(() => []),
       apiRequest('/api/programme-interests/my').catch(() => [])
-    ]).then(([queriesData, interestsData]) => {
+    ]).then(([profileData, queriesData, interestsData]) => {
+      setProfile(profileData || {});
       setQueries(queriesData || []);
       setInterests(interestsData || []);
     }).finally(() => setLoading(false));
   }, [navigate]);
 
+  async function handleUpdateProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const fullName = String(data.get('fullName') || '');
+    const dateOfBirth = String(data.get('dateOfBirth') || '');
+    const phoneNumber = String(data.get('phoneNumber') || '');
+    const occupation = String(data.get('occupation') || '');
+
+    try {
+      await updateMyProfile({ fullName, dateOfBirth: dateOfBirth || null, phoneNumber, occupation });
+      const newProfile = await getMyProfile();
+      setProfile(newProfile);
+      setIsEditModalOpen(false);
+    } catch (err: any) {
+      alert(err.message || 'Cập nhật thất bại');
+    }
+  }
+
   if (!user) return null;
 
   return (
       <main>
-        <PageHero eyebrow="Tài khoản của bạn" title={`Xin chào, ${user.username}`} intro="Quản lý thông tin cá nhân và hoạt động của bạn." />
+        <PageHero eyebrow="Tài khoản của bạn" title={`Xin chào, ${profile.fullName || user.username}`} intro="Quản lý thông tin cá nhân và hoạt động của bạn." />
         <section className="page-section">
           <div className="grid gap-8 lg:grid-cols-[320px_1fr]">
             <aside className="h-fit border border-[#cfc2ae] bg-[#fffdf8] p-7">
               <div className="grid h-24 w-24 place-items-center bg-[#2a211d] font-serif text-3xl text-[#e8bd76]">{user.username?.charAt(0).toUpperCase()}</div>
               <h2 className="mt-5 font-serif text-2xl">{user.username}</h2>
               <p className="mt-1 text-sm text-[#6f655b]">{user.email}</p>
+              
               <dl className="mt-7 space-y-4 border-t border-[#cfc2ae] pt-6 text-sm">
+                <div><dt className="font-semibold">Họ và tên</dt><dd className="text-[#6f655b]">{profile.fullName || 'Chưa cập nhật'}</dd></div>
+                <div><dt className="font-semibold">Số điện thoại</dt><dd className="text-[#6f655b]">{profile.phoneNumber || 'Chưa cập nhật'}</dd></div>
+                <div><dt className="font-semibold">Nghề nghiệp</dt><dd className="text-[#6f655b]">{profile.occupation || 'Chưa cập nhật'}</dd></div>
+                <div><dt className="font-semibold">Ngày sinh</dt><dd className="text-[#6f655b]">{profile.dateOfBirth ? new Date(profile.dateOfBirth).toLocaleDateString('vi-VN') : 'Chưa cập nhật'}</dd></div>
                 <div><dt className="font-semibold">Vai trò</dt><dd className="text-[#6f655b]">{user.role === 'Admin' ? 'Quản trị viên' : 'Thành viên'}</dd></div>
               </dl>
-              <button onClick={() => { logout(); navigate('/'); window.location.reload(); }} className="secondary-button mt-7 w-full justify-center">Đăng xuất</button>
+              
+              <button onClick={() => setIsEditModalOpen(true)} className="primary-button mt-6 w-full justify-center">Cập nhật thông tin</button>
+              <button onClick={() => { logout(); navigate('/'); window.location.reload(); }} className="secondary-button mt-3 w-full justify-center">Đăng xuất</button>
             </aside>
-            
+
             <div>
-              {/* Tab Navigation */}
               <div className="flex border-b border-[#cfc2ae] mb-8">
-                <button
-                  onClick={() => setActiveTab('queries')}
-                  className={`px-6 py-4 font-serif text-xl transition-colors ${activeTab === 'queries' ? 'border-b-2 border-[#9b3c2d] text-[#9b3c2d]' : 'text-[#6f655b] hover:text-[#9b3c2d]'}`}
-                >
-                  Lịch sử câu hỏi
-                </button>
-                <button
-                  onClick={() => setActiveTab('interests')}
-                  className={`px-6 py-4 font-serif text-xl transition-colors ${activeTab === 'interests' ? 'border-b-2 border-[#9b3c2d] text-[#9b3c2d]' : 'text-[#6f655b] hover:text-[#9b3c2d]'}`}
-                >
-                  Chương trình tham gia
-                </button>
+                <button onClick={() => setActiveTab('queries')} className={`px-6 py-4 font-serif text-xl transition-colors ${activeTab === 'queries' ? 'border-b-2 border-[#9b3c2d] text-[#9b3c2d]' : 'text-[#6f655b] hover:text-[#9b3c2d]'}`}>Lịch sử câu hỏi</button>
+                <button onClick={() => setActiveTab('interests')} className={`px-6 py-4 font-serif text-xl transition-colors ${activeTab === 'interests' ? 'border-b-2 border-[#9b3c2d] text-[#9b3c2d]' : 'text-[#6f655b] hover:text-[#9b3c2d]'}`}>Chương trình tham gia</button>
               </div>
 
-              {/* Tab Content */}
               {loading ? (
                 <div className="text-center py-10">Đang tải dữ liệu...</div>
               ) : (
@@ -818,28 +834,19 @@ export function ProfilePage() {
                   {activeTab === 'queries' && (
                     <section>
                       <SectionTitle eyebrow="Câu hỏi của bạn" title="Lịch sử gửi câu hỏi" />
-                      {queries.length === 0 ? (
-                        <p className="mt-5 text-sm text-[#6f655b]">Bạn chưa gửi câu hỏi nào.</p>
-                      ) : (
+                      {queries.length === 0 ? (<p className="mt-5 text-sm text-[#6f655b]">Bạn chưa gửi câu hỏi nào.</p>) : (
                         <div className="mt-5 border border-[#cfc2ae] bg-[#fffdf8] divide-y divide-[#cfc2ae]">
                           {queries.map((q: any) => (
                             <div key={q.id} className="p-5">
                               <div className="flex justify-between items-start mb-2">
                                 <h4 className="font-serif text-xl">{q.subject}</h4>
-                                <span className={`text-xs font-bold px-2 py-1 rounded-full ${q.status === 2 ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
-                                  {q.status === 2 ? 'Đã trả lời' : 'Chờ xử lý'}
-                                </span>
+                                <span className={`text-xs font-bold px-2 py-1 rounded-full ${q.status === 2 ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>{q.status === 2 ? 'Đã trả lời' : 'Chờ xử lý'}</span>
                               </div>
                               <p className="text-sm text-[#5f554c] mb-3">{q.message}</p>
                               {q.responses && q.responses.length > 0 && (
                                 <div className="bg-[#f1eadf] p-3 border-l-2 border-[#9b3c2d] text-sm text-[#5f554c]">
                                   <strong className="block mb-1 text-[#9b3c2d]">Phản hồi từ Admin:</strong>
-                                  {q.responses.map((r: any) => (
-                                    <div key={r.id} className="mb-2 last:mb-0">
-                                      {r.responseText}
-                                      <span className="block text-xs text-gray-500 mt-1">{new Date(r.createdAt).toLocaleDateString('vi-VN')}</span>
-                                    </div>
-                                  ))}
+                                  {q.responses.map((r: any) => (<div key={r.id} className="mb-2 last:mb-0">{r.responseText}<span className="block text-xs text-gray-500 mt-1">{new Date(r.createdAt).toLocaleDateString('vi-VN')}</span></div>))}
                                 </div>
                               )}
                             </div>
@@ -848,23 +855,15 @@ export function ProfilePage() {
                       )}
                     </section>
                   )}
-
                   {activeTab === 'interests' && (
                     <section>
                       <SectionTitle eyebrow="Sự kiện đã đăng ký" title="Chương trình tham gia" />
-                      {interests.length === 0 ? (
-                        <p className="mt-5 text-sm text-[#6f655b]">Bạn chưa đăng ký sự kiện nào.</p>
-                      ) : (
+                      {interests.length === 0 ? (<p className="mt-5 text-sm text-[#6f655b]">Bạn chưa đăng ký sự kiện nào.</p>) : (
                         <div className="mt-5 border border-[#cfc2ae] bg-[#fffdf8] divide-y divide-[#cfc2ae]">
                           {interests.map((i: any) => (
                             <div key={i.id} className="p-5 flex justify-between items-center">
-                              <div>
-                                <h4 className="font-serif text-xl text-[#9b3c2d]">{i.programmeTitle}</h4>
-                                <p className="text-sm text-[#6f655b] mt-1">SĐT: {i.phoneNumber} | Đăng ký ngày: {new Date(i.createdAt).toLocaleDateString('vi-VN')}</p>
-                              </div>
-                              <span className={`text-xs font-bold px-3 py-1.5 rounded-full ${i.status === 1 ? 'bg-green-100 text-green-700' : i.status === 2 ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-orange-700'}`}>
-                                {i.status === 1 ? 'Đã duyệt' : i.status === 2 ? 'Từ chối' : 'Chờ duyệt'}
-                              </span>
+                              <div><h4 className="font-serif text-xl text-[#9b3c2d]">{i.programmeTitle}</h4><p className="text-sm text-[#6f655b] mt-1">SĐT: {i.phoneNumber} | Đăng ký ngày: {new Date(i.createdAt).toLocaleDateString('vi-VN')}</p></div>
+                              <span className={`text-xs font-bold px-3 py-1.5 rounded-full ${i.status === 1 ? 'bg-green-100 text-green-700' : i.status === 2 ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-orange-700'}`}>{i.status === 1 ? 'Đã duyệt' : i.status === 2 ? 'Từ chối' : 'Chờ duyệt'}</span>
                             </div>
                           ))}
                         </div>
@@ -876,6 +875,16 @@ export function ProfilePage() {
             </div>
           </div>
         </section>
+
+        <Modal open={isEditModalOpen} title="Cập nhật thông tin cá nhân" onClose={() => setIsEditModalOpen(false)}>
+          <form onSubmit={handleUpdateProfile} className="p-8 space-y-4">
+            <label className="block"><span className="field-label">Họ và tên</span><input className="field-control" name="fullName" defaultValue={profile.fullName} required /></label>
+            <label className="block"><span className="field-label">Ngày sinh</span><input className="field-control" name="dateOfBirth" type="date" defaultValue={profile.dateOfBirth ? new Date(profile.dateOfBirth).toISOString().split('T')[0] : ''} /></label>
+            <label className="block"><span className="field-label">Số điện thoại</span><input className="field-control" name="phoneNumber" defaultValue={profile.phoneNumber} /></label>
+            <label className="block"><span className="field-label">Nghề nghiệp</span><input className="field-control" name="occupation" defaultValue={profile.occupation} /></label>
+            <button type="submit" className="primary-button w-full justify-center mt-6">Lưu thay đổi</button>
+          </form>
+        </Modal>
       </main>
   );
 }
