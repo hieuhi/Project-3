@@ -1,4 +1,4 @@
-using EProject.Domain.Enums;
+﻿using EProject.Domain.Enums;
 
 namespace EProject.Domain.Entities;
 
@@ -14,6 +14,11 @@ public class Programme
     public DateTime StartDate { get; set; }
     public DateTime? EndDate { get; set; }
     public string? CoverImageUrl { get; set; }
+
+    public int? MinAge { get; set; }
+    public bool IsFree { get; set; } = true;
+    public int? MaxParticipants { get; set; }
+
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

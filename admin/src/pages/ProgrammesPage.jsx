@@ -1,7 +1,7 @@
-import { useEffect, useState, useMemo } from "react";
+﻿import { useEffect, useState, useMemo } from "react";
 import {
   Table, Button, Input, Space, Modal, Form, message,
-  Popconfirm, Tag, Switch, DatePicker, Select, Upload, Image
+  Popconfirm, Tag, Switch, DatePicker, Select, Upload, Image, InputNumber
 } from "antd";
 import {
   PlusOutlined, EditOutlined, DeleteOutlined, ReloadOutlined,
@@ -58,6 +58,9 @@ function ProgrammesPage() {
         endDate: editing.endDate ? dayjs(editing.endDate) : null,
         coverImageUrl: editing.coverImageUrl,
         isActive: editing.isActive,
+        minAge: editing.minAge,
+        maxParticipants: editing.maxParticipants,
+        isFree: editing.isFree,
       });
     }
   }, [modalOpen, editing, form]);
@@ -163,7 +166,10 @@ function ProgrammesPage() {
         return end ? `${start} - ${end}` : start;
       }
     },
-    { title: "Địa điểm", dataIndex: "location" },
+        { title: "Địa điểm", dataIndex: "location" },
+    { title: "Giá vé", dataIndex: "isFree", width: 100, render: (v) => (v ? <Tag color="green">Miễn phí</Tag> : <Tag color="red">Có phí</Tag>) },
+    { title: "Độ tuổi", dataIndex: "minAge", width: 90, render: (v) => (v ? `+` : "Mọi lứa tuổi") },
+    { title: "Giới hạn", dataIndex: "maxParticipants", width: 90, render: (v) => (v ? ` người` : "Không giới hạn") },
     {
       title: "Trạng thái",
       dataIndex: "isActive",
@@ -261,9 +267,21 @@ function ProgrammesPage() {
               </Form.Item>
             </Space>
 
-            <Form.Item name="location" label="Địa điểm tổ chức">
-              <Input />
+                      <Form.Item name="location" label="Địa điểm tổ chức">
+            <Input />
+          </Form.Item>
+
+          <Space style={{ display: 'flex', gap: 16, marginBottom: 16 }}>
+            <Form.Item name="minAge" label="Độ tuổi tối thiểu" style={{ marginBottom: 0 }}>
+              <InputNumber min={0} placeholder="VD: 18" style={{ width: 150 }} />
             </Form.Item>
+            <Form.Item name="maxParticipants" label="Giới hạn người" style={{ marginBottom: 0 }}>
+              <InputNumber min={1} placeholder="VD: 50" style={{ width: 150 }} />
+            </Form.Item>
+            <Form.Item name="isFree" label="Miễn phí tham gia" valuePropName="checked" style={{ marginBottom: 0 }}>
+              <Switch />
+            </Form.Item>
+          </Space>
 
             <Form.Item name="shortDescription" label="Mô tả ngắn">
               <Input.TextArea rows={2} maxLength={500} showCount />
