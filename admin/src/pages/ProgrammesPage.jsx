@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import {
   Table, Button, Input, Space, Modal, Form, message,
   Popconfirm, Tag, Switch, DatePicker, Select, Upload, Image
 } from "antd";
 import {
   PlusOutlined, EditOutlined, DeleteOutlined, ReloadOutlined,
-  UploadOutlined, PictureOutlined
+  UploadOutlined, SearchOutlined
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { getAll, create, update, remove, uploadFile } from "../services/programmeService";
@@ -25,6 +25,10 @@ function ProgrammesPage() {
   const [editing, setEditing] = useState(null);
   const [form] = Form.useForm();
   const [uploading, setUploading] = useState(false);
+
+  // State cho Tìm kiếm & Lọc
+  const [searchText, setSearchText] = useState("");
+  const [typeFilter, setTypeFilter] = useState("all");
 
   async function load() {
     setLoading(true);
@@ -58,6 +62,25 @@ function ProgrammesPage() {
     }
   }, [modalOpen, editing, form]);
 
+  // Logic Tìm kiếm & Lọc
+  const filteredData = useMemo(() => {
+    return data.filter((item) => {
+      // 1. Lọc theo loại
+      if (typeFilter !== "all" && String(item.programmeType) !== typeFilter) return false;
+
+      // 2. Tìm kiếm theo từ khóa
+      if (searchText) {
+        const lowerSearch = searchText.toLowerCase();
+        const matchTitle = (item.title || "").toLowerCase().includes(lowerSearch);
+        const matchLocation = (item.location || "").toLowerCase().includes(lowerSearch);
+
+        if (!matchTitle && !matchLocation) return false;
+      }
+
+      return true;
+    });
+  }, [data, searchText, typeFilter]);
+
   function openCreate() {
     setEditing(null);
     form.resetFields();
@@ -73,7 +96,7 @@ function ProgrammesPage() {
   async function handleSubmit() {
     try {
       const values = await form.validateFields();
-      
+
       const payload = {
         ...values,
         startDate: values.startDate ? values.startDate.toISOString() : null,
@@ -122,17 +145,17 @@ function ProgrammesPage() {
   const columns = [
     { title: "ID", dataIndex: "id", width: 60 },
     { title: "Tiêu đề", dataIndex: "title" },
-    { 
-      title: "Loại", 
-      dataIndex: "programmeType", 
+    {
+      title: "Loại",
+      dataIndex: "programmeType",
       width: 160,
       render: (val) => {
         const type = PROGRAMME_TYPES.find(t => t.value === val);
         return <Tag color="blue">{type ? type.label : val}</Tag>;
       }
     },
-    { 
-      title: "Thời gian", 
+    {
+      title: "Thời gian",
       width: 200,
       render: (_, r) => {
         const start = dayjs(r.startDate).format("DD/MM/YYYY");
@@ -151,101 +174,124 @@ function ProgrammesPage() {
       title: "Hành động",
       width: 180,
       render: (_, r) => (
-        <Space>
-          <Button icon={<EditOutlined />} size="small" onClick={() => openEdit(r)}>Sửa</Button>
-          <Popconfirm title="Xóa chương trình này?" onConfirm={() => handleDelete(r.id)} okText="Xóa" cancelText="Hủy">
-            <Button icon={<DeleteOutlined />} size="small" danger>Xóa</Button>
-          </Popconfirm>
-        </Space>
+          <Space>
+            <Button icon={<EditOutlined />} size="small" onClick={() => openEdit(r)}>Sửa</Button>
+            <Popconfirm title="Xóa chương trình này?" onConfirm={() => handleDelete(r.id)} okText="Xóa" cancelText="Hủy">
+              <Button icon={<DeleteOutlined />} size="small" danger>Xóa</Button>
+            </Popconfirm>
+          </Space>
       ),
     },
   ];
 
   return (
-    <main className="admin-main">
-      <div className="page-heading">
-        <div>
-          <span className="page-kicker">QUẢN LÝ SỰ KIỆN</span>
-          <h1>Chương trình & Sự kiện</h1>
-          <p>Quản lý các hoạt động, triển lãm, lễ hội văn hóa</p>
+      <main className="admin-main">
+        <div className="page-heading">
+          <div>
+            <span className="page-kicker">QUẢN LÝ SỰ KIỆN</span>
+            <h1>Chương trình & Sự kiện</h1>
+            <p>Quản lý các hoạt động, triển lãm, lễ hội văn hóa</p>
+          </div>
         </div>
-      </div>
 
-      <Space style={{ marginBottom: 16 }}>
-        <Button icon={<ReloadOutlined />} onClick={load}>Tải lại</Button>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Thêm Chương trình</Button>
-      </Space>
-
-      <Table rowKey="id" loading={loading} columns={columns} dataSource={data} pagination={{ pageSize: 10 }} />
-
-      <Modal
-        title={editing ? "Sửa Chương trình" : "Thêm Chương trình mới"}
-        open={modalOpen}
-        onCancel={() => setModalOpen(false)}
-        onOk={handleSubmit}
-        okText="Lưu"
-        cancelText="Hủy"
-        width={800}
-        destroyOnHidden
-      >
-        <Form form={form} layout="vertical">
-          <Form.Item name="title" label="Tiêu đề chương trình" rules={[{ required: true, message: "Nhập tiêu đề" }]}>
-            <Input />
-          </Form.Item>
-
-          {!editing && (
-            <Form.Item name="slug" label="Slug (chữ thường a-z, số, dấu -)" rules={[
-              { required: true, message: "Nhập slug" },
-              { pattern: /^[a-z0-9-]+$/, message: "Chỉ a-z, 0-9, dấu -" }
-            ]}>
-              <Input placeholder="VD: le-hoi-den-hung" />
-            </Form.Item>
-          )}
-
-          <Form.Item name="programmeType" label="Loại chương trình" rules={[{ required: true }]}>
-            <Select options={PROGRAMME_TYPES} />
-          </Form.Item>
-
-          <Space style={{ display: 'flex', gap: 16 }}>
-            <Form.Item name="startDate" label="Ngày bắt đầu" rules={[{ required: true, message: "Chọn ngày" }]}>
-              <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
-            </Form.Item>
-            <Form.Item name="endDate" label="Ngày kết thúc">
-              <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
-            </Form.Item>
+        {/* Thanh công cụ: Tìm kiếm, Lọc, Tải lại */}
+        <Space style={{ marginBottom: 16, width: "100%", justifyContent: "space-between", flexWrap: "wrap" }}>
+          <Space wrap>
+            <Input.Search
+                placeholder="Tìm theo tiêu đề, địa điểm..."
+                allowClear
+                enterButton={<SearchOutlined />}
+                style={{ width: 280 }}
+                onChange={(e) => setSearchText(e.target.value)}
+            />
+            <Select
+                defaultValue="all"
+                style={{ width: 200 }}
+                onChange={(val) => setTypeFilter(val)}
+            >
+              <Select.Option value="all">Tất cả loại</Select.Option>
+              {PROGRAMME_TYPES.map(type => (
+                  <Select.Option key={type.value} value={String(type.value)}>{type.label}</Select.Option>
+              ))}
+            </Select>
           </Space>
 
-          <Form.Item name="location" label="Địa điểm tổ chức">
-            <Input />
-          </Form.Item>
+          <Space>
+            <Button icon={<ReloadOutlined />} onClick={load}>Tải lại</Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Thêm Chương trình</Button>
+          </Space>
+        </Space>
 
-          <Form.Item name="shortDescription" label="Mô tả ngắn">
-            <Input.TextArea rows={2} maxLength={500} showCount />
-          </Form.Item>
+        <Table rowKey="id" loading={loading} columns={columns} dataSource={filteredData} pagination={{ pageSize: 10 }} />
 
-          <Form.Item name="fullDescription" label="Mô tả chi tiết (HTML cho phép)" rules={[{ required: true, message: "Nhập nội dung" }]}>
-            <Input.TextArea rows={5} placeholder="<p>Nội dung...</p>" />
-          </Form.Item>
-
-          <Form.Item label="Ảnh bìa (Cover Image)">
-            <Space>
-              <Form.Item name="coverImageUrl" noStyle>
-                <Input placeholder="Nhập URL hoặc tải ảnh lên" style={{ width: 400 }} />
-              </Form.Item>
-              <Upload accept="image/*" showUploadList={false} beforeUpload={handleUploadCover} disabled={uploading}>
-                <Button icon={<UploadOutlined />} loading={uploading}>Tải lên</Button>
-              </Upload>
-            </Space>
-          </Form.Item>
-
-          {editing && (
-            <Form.Item name="isActive" label="Đang hoạt động" valuePropName="checked">
-              <Switch />
+        <Modal
+            title={editing ? "Sửa Chương trình" : "Thêm Chương trình mới"}
+            open={modalOpen}
+            onCancel={() => setModalOpen(false)}
+            onOk={handleSubmit}
+            okText="Lưu"
+            cancelText="Hủy"
+            width={800}
+            destroyOnHidden
+        >
+          <Form form={form} layout="vertical">
+            <Form.Item name="title" label="Tiêu đề chương trình" rules={[{ required: true, message: "Nhập tiêu đề" }]}>
+              <Input />
             </Form.Item>
-          )}
-        </Form>
-      </Modal>
-    </main>
+
+            {!editing && (
+                <Form.Item name="slug" label="Slug (chữ thường a-z, số, dấu -)" rules={[
+                  { required: true, message: "Nhập slug" },
+                  { pattern: /^[a-z0-9-]+$/, message: "Chỉ a-z, 0-9, dấu -" }
+                ]}>
+                  <Input placeholder="VD: le-hoi-den-hung" />
+                </Form.Item>
+            )}
+
+            <Form.Item name="programmeType" label="Loại chương trình" rules={[{ required: true }]}>
+              <Select options={PROGRAMME_TYPES} />
+            </Form.Item>
+
+            <Space style={{ display: 'flex', gap: 16 }}>
+              <Form.Item name="startDate" label="Ngày bắt đầu" rules={[{ required: true, message: "Chọn ngày" }]}>
+                <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
+              </Form.Item>
+              <Form.Item name="endDate" label="Ngày kết thúc">
+                <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
+              </Form.Item>
+            </Space>
+
+            <Form.Item name="location" label="Địa điểm tổ chức">
+              <Input />
+            </Form.Item>
+
+            <Form.Item name="shortDescription" label="Mô tả ngắn">
+              <Input.TextArea rows={2} maxLength={500} showCount />
+            </Form.Item>
+
+            <Form.Item name="fullDescription" label="Mô tả chi tiết (HTML cho phép)" rules={[{ required: true, message: "Nhập nội dung" }]}>
+              <Input.TextArea rows={5} placeholder="<p>Nội dung...</p>" />
+            </Form.Item>
+
+            <Form.Item label="Ảnh bìa (Cover Image)">
+              <Space>
+                <Form.Item name="coverImageUrl" noStyle>
+                  <Input placeholder="Nhập URL hoặc tải ảnh lên" style={{ width: 400 }} />
+                </Form.Item>
+                <Upload accept="image/*" showUploadList={false} beforeUpload={handleUploadCover} disabled={uploading}>
+                  <Button icon={<UploadOutlined />} loading={uploading}>Tải lên</Button>
+                </Upload>
+              </Space>
+            </Form.Item>
+
+            {editing && (
+                <Form.Item name="isActive" label="Đang hoạt động" valuePropName="checked">
+                  <Switch />
+                </Form.Item>
+            )}
+          </Form>
+        </Modal>
+      </main>
   );
 }
 

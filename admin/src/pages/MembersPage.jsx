@@ -1,7 +1,12 @@
 import { useEffect, useState, useMemo } from "react";
-import { Table, Button, Space, message, Tag, Input, Select } from "antd";
-import { ReloadOutlined, SearchOutlined } from "@ant-design/icons";
+import {
+  Table, Button, Space, message, Tag, Input, Select,
+  Modal, Descriptions, Typography
+} from "antd";
+import { ReloadOutlined, SearchOutlined, EyeOutlined, UserOutlined, MailOutlined, PhoneOutlined } from "@ant-design/icons";
 import { getMembers } from "../services/memberService";
+
+const { Title, Text } = Typography;
 
 function MembersPage() {
   const [data, setData] = useState([]);
@@ -10,6 +15,10 @@ function MembersPage() {
   // State cho Tìm kiếm và Lọc
   const [searchText, setSearchText] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+
+  // State cho Modal Xem chi tiết
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedMember, setSelectedMember] = useState(null);
 
   async function load() {
     setLoading(true);
@@ -34,7 +43,7 @@ function MembersPage() {
       if (statusFilter === "active" && !item.isActive) return false;
       if (statusFilter === "locked" && item.isActive) return false;
 
-      // 2. Tìm kiếm theo từ khóa (Username, FullName, Email)
+      // 2. Tìm kiếm theo từ khóa
       if (searchText) {
         const lowerSearch = searchText.toLowerCase();
         const matchUsername = (item.username || "").toLowerCase().includes(lowerSearch);
@@ -47,6 +56,12 @@ function MembersPage() {
       return true;
     });
   }, [data, searchText, statusFilter]);
+
+  // Hàm mở Modal xem chi tiết
+  const showMemberDetail = (record) => {
+    setSelectedMember(record);
+    setIsModalOpen(true);
+  };
 
   const columns = [
     { title: "ID", dataIndex: "id", width: 60 },
@@ -71,6 +86,22 @@ function MembersPage() {
       width: 150,
       render: (val) => new Date(val).toLocaleDateString("vi-VN"),
     },
+    {
+      title: "Hành động",
+      width: 130,
+      align: "center",
+      render: (_, record) => (
+          <Button
+              type="primary"
+              ghost
+              icon={<EyeOutlined />}
+              size="small"
+              onClick={() => showMemberDetail(record)}
+          >
+            Chi tiết
+          </Button>
+      )
+    }
   ];
 
   return (
@@ -111,9 +142,60 @@ function MembersPage() {
             rowKey="id"
             loading={loading}
             columns={columns}
-            dataSource={filteredData} /* Dùng data đã qua lọc */
+            dataSource={filteredData}
             pagination={{ pageSize: 10 }}
         />
+
+        {/* Modal Xem Chi Tiết Thành Viên */}
+        <Modal
+            title={<Space><UserOutlined /> Hồ sơ Thành viên</Space>}
+            open={isModalOpen}
+            onCancel={() => setIsModalOpen(false)}
+            footer={[
+              <Button key="close" type="primary" onClick={() => setIsModalOpen(false)}>
+                Đóng
+              </Button>
+            ]}
+            width={600}
+        >
+          {selectedMember && (
+              <div style={{ marginTop: 20 }}>
+                <div style={{ textAlign: "center", marginBottom: 24 }}>
+                  <div style={{
+                    width: 80, height: 80, borderRadius: "50%", background: "#1890ff",
+                    color: "white", fontSize: 32, lineHeight: "80px", margin: "0 auto 12px"
+                  }}>
+                    {(selectedMember.fullName || selectedMember.username || "U").charAt(0).toUpperCase()}
+                  </div>
+                  <Title level={4} style={{ margin: 0 }}>
+                    {selectedMember.fullName || "Chưa cập nhật tên"}
+                  </Title>
+                  <Text type="secondary">@{selectedMember.username}</Text>
+                </div>
+
+                <Descriptions bordered column={1} size="middle">
+                  <Descriptions.Item label={<Space><MailOutlined /> Email</Space>}>
+                    {selectedMember.email || "N/A"}
+                  </Descriptions.Item>
+                  <Descriptions.Item label={<Space><PhoneOutlined /> Điện thoại</Space>}>
+                    {selectedMember.phoneNumber || "Chưa cập nhật"}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Nghề nghiệp">
+                    {selectedMember.occupation || "Chưa cập nhật"}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Trạng thái">
+                    {selectedMember.isActive ? <Tag color="green">Hoạt động</Tag> : <Tag color="red">Bị khóa</Tag>}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Ngày tham gia">
+                    {selectedMember.createdAt ? new Date(selectedMember.createdAt).toLocaleString("vi-VN") : "N/A"}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Mã hệ thống (ID)">
+                    #{selectedMember.id}
+                  </Descriptions.Item>
+                </Descriptions>
+              </div>
+          )}
+        </Modal>
       </main>
   );
 }

@@ -30,18 +30,19 @@ function Dashboard({ authUser, onUnauthorized }) {
         setLoading(true);
         setError("");
 
-        // Gọi song song 4 API để lấy dữ liệu thống kê
+        // Gọi song song các API
         const [sitesRes, membersRes, queriesRes, programmesRes] = await Promise.allSettled([
-          apiRequest("/api/heritage-sites"),
+          apiRequest("/api/heritage-sites?pageSize=100"), // Lấy tối đa để đếm
           apiRequest("/api/members"),
           apiRequest("/api/queries"),
           apiRequest("/api/programmes"),
         ]);
 
-        // Hàm phụ trợ đếm số lượng (hỗ trợ cả mảng hoặc phân trang)
+        // Hàm phụ trợ đếm số lượng (Ưu tiên totalCount nếu API có phân trang)
         const getCount = (res) => {
           if (res.status !== "fulfilled" || !res.value) return 0;
           const data = res.value;
+          if (data.totalCount !== undefined) return data.totalCount;
           if (Array.isArray(data)) return data.length;
           if (data.items) return data.items.length;
           return 0;
@@ -131,7 +132,6 @@ function Dashboard({ authUser, onUnauthorized }) {
 
         {!loading && !error && (
             <>
-              {/* Khối Thống kê */}
               <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
                 <Col xs={24} sm={12} lg={6}>
                   <Card bordered={false} style={{ borderRadius: 8, boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
@@ -175,7 +175,6 @@ function Dashboard({ authUser, onUnauthorized }) {
                 </Col>
               </Row>
 
-              {/* Khối Câu hỏi mới nhất & Trạng thái */}
               <Row gutter={[16, 16]}>
                 <Col xs={24} lg={16}>
                   <Card
