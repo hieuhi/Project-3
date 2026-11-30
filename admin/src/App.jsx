@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+﻿import { useCallback, useState } from "react";
 import "./App.css";
 
 import Header from "./components/Header";
@@ -12,7 +12,6 @@ import CategoriesPage from "./pages/CategoriesPage";
 import AboutUsPage from "./pages/AboutUsPage";
 import OtherLocationsPage from "./pages/OtherLocationsPage";
 import ProgrammesPage from "./pages/ProgrammesPage";
-import ProgrammeInterestsPage from "./pages/ProgrammeInterestsPage";
 import GalleryPage from "./pages/GalleryPage";
 import QueriesPage from "./pages/QueriesPage";
 import ContactUsPage from "./pages/ContactUsPage";
@@ -70,7 +69,6 @@ function App() {
         {page === "about-us" && <AboutUsPage />}
         {page === "other-locations" && <OtherLocationsPage />}
         {page === "programmes" && <ProgrammesPage />}
-        {page === "programme-interests" && <ProgrammeInterestsPage />}
         {page === "gallery" && <GalleryPage />}
         {page === "queries" && <QueriesPage />}
         {page === "contact-us" && <ContactUsPage />}

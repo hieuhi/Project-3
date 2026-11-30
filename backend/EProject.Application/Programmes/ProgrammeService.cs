@@ -1,4 +1,4 @@
-using EProject.Application.Abstractions.Programmes;
+﻿using EProject.Application.Abstractions.Programmes;
 using EProject.Application.Abstractions.Security;
 using EProject.Domain.Entities;
 using EProject.Domain.Enums;
@@ -25,7 +25,7 @@ public sealed class ProgrammeService
     public async Task<(bool Success, string? Error, ProgrammeDto? Data)> CreateAsync(CreateProgrammeRequest? req, CancellationToken ct = default)
     {
         if (req is null) return (false, "Request is required.", null);
-        
+
         var title = (req.Title ?? "").Trim();
         var slug = (req.Slug ?? "").Trim().ToLowerInvariant();
         var fullDesc = _sanitizer.Sanitize(req.FullDescription);
@@ -48,6 +48,9 @@ public sealed class ProgrammeService
             StartDate = req.StartDate,
             EndDate = req.EndDate,
             CoverImageUrl = req.CoverImageUrl?.Trim(),
+            MinAge = req.MinAge,
+            IsFree = req.IsFree,
+            MaxParticipants = req.MaxParticipants,
             IsActive = true, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow
         };
 
@@ -79,6 +82,9 @@ public sealed class ProgrammeService
         item.StartDate = req.StartDate;
         item.EndDate = req.EndDate;
         item.CoverImageUrl = req.CoverImageUrl?.Trim();
+        item.MinAge = req.MinAge;
+        item.IsFree = req.IsFree;
+        item.MaxParticipants = req.MaxParticipants;
         item.IsActive = req.IsActive;
         item.UpdatedAt = DateTime.UtcNow;
 
@@ -90,7 +96,7 @@ public sealed class ProgrammeService
     {
         var item = await _repo.GetByIdAsync(id, ct);
         if (item is null) return (false, "Not found.");
-        
+
         item.IsActive = false;
         item.UpdatedAt = DateTime.UtcNow;
         await _repo.SaveChangesAsync(ct);
@@ -103,6 +109,9 @@ public sealed class ProgrammeService
         ShortDescription = x.ShortDescription, FullDescription = x.FullDescription,
         ProgrammeType = (int)x.ProgrammeType, Location = x.Location,
         StartDate = x.StartDate, EndDate = x.EndDate,
-        CoverImageUrl = x.CoverImageUrl, IsActive = x.IsActive
+        CoverImageUrl = x.CoverImageUrl, IsActive = x.IsActive,
+        MinAge = x.MinAge,
+        IsFree = x.IsFree,
+        MaxParticipants = x.MaxParticipants
     };
 }

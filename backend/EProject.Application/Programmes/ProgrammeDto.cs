@@ -1,4 +1,5 @@
-namespace EProject.Application.Programmes;
+﻿namespace EProject.Application.Programmes;
+
 public sealed class ProgrammeDto
 {
     public int Id { get; set; }
@@ -12,7 +13,11 @@ public sealed class ProgrammeDto
     public DateTime? EndDate { get; set; }
     public string? CoverImageUrl { get; set; }
     public bool IsActive { get; set; }
+    public int? MinAge { get; set; }
+    public bool IsFree { get; set; }
+    public int? MaxParticipants { get; set; }
 }
+
 public sealed class CreateProgrammeRequest
 {
     public string Title { get; set; } = string.Empty;
@@ -24,7 +29,11 @@ public sealed class CreateProgrammeRequest
     public DateTime StartDate { get; set; }
     public DateTime? EndDate { get; set; }
     public string? CoverImageUrl { get; set; }
+    public int? MinAge { get; set; }
+    public bool IsFree { get; set; }
+    public int? MaxParticipants { get; set; }
 }
+
 public sealed class UpdateProgrammeRequest
 {
     public string Title { get; set; } = string.Empty;
@@ -36,4 +45,7 @@ public sealed class UpdateProgrammeRequest
     public DateTime? EndDate { get; set; }
     public string? CoverImageUrl { get; set; }
     public bool IsActive { get; set; }
+    public int? MinAge { get; set; }
+    public bool IsFree { get; set; }
+    public int? MaxParticipants { get; set; }
 }

@@ -1,4 +1,4 @@
-function Sidebar({ currentPage, onNavigate }) {
+﻿function Sidebar({ currentPage, onNavigate }) {
   return (
     <aside className="admin-sidebar">
       <div className="sidebar-heading">ADMIN MENU</div>
@@ -51,15 +51,6 @@ function Sidebar({ currentPage, onNavigate }) {
         >
           <span>◈</span>
           Programmes
-        </button>
-
-        <button
-          type="button"
-          className={currentPage === "programme-interests" ? "sidebar-item active" : "sidebar-item"}
-          onClick={() => onNavigate("programme-interests")}
-        >
-          <span>👥</span>
-          Programme Interests
         </button>
 
         <button
