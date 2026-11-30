@@ -29,7 +29,17 @@ public sealed class ProgrammeInterestService
         var programme = await _programmeRepo.GetByIdAsync(req.ProgrammeId, ct);
         if (programme == null) return (false, "Sự kiện không tồn tại.");
 
-        // 1. Kiểm tra giới hạn người tham gia
+                // Kiểm tra thời gian diễn ra sự kiện
+        var today = DateTime.UtcNow;
+        if (programme.StartDate < today) 
+        {
+            return (false, "Sự kiện này đã bắt đầu hoặc đã kết thúc, không thể đăng ký.");
+        }
+        if (programme.EndDate.HasValue && programme.EndDate.Value < today)
+        {
+            return (false, "Sự kiện này đã kết thúc, không thể đăng ký.");
+        }
+// 1. Kiểm tra giới hạn người tham gia
         if (programme.MaxParticipants.HasValue)
         {
             var currentApprovedCount = await _repo.CountApprovedByProgrammeIdAsync(req.ProgrammeId, ct);
@@ -102,3 +112,4 @@ public sealed class ProgrammeInterestService
         return (true, null);
     }
 }
+
