@@ -1,4 +1,4 @@
-using EProject.Application.Abstractions.Users;
+﻿using EProject.Application.Abstractions.Users;
 using EProject.Domain.Entities;
 using EProject.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -51,7 +51,13 @@ public sealed class UserRepository : IUserRepository
             cancellationToken);
    }
    
-    public async Task AddAsync(
+        public Task<User?> GetByIdWithProfileAsync(int id, CancellationToken cancellationToken = default)
+    {
+        return _dbContext.Users
+            .Include(x => x.Profile)
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+    }
+public async Task AddAsync(
         User user,
         CancellationToken cancellationToken = default)
     {
@@ -88,3 +94,4 @@ public sealed class UserRepository : IUserRepository
 }
 
 }
+

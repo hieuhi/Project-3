@@ -1,4 +1,4 @@
-using EProject.Domain.Entities;
+﻿using EProject.Domain.Entities;
 namespace EProject.Application.Abstractions.Interactions;
 public interface IProgrammeInterestRepository
 {
@@ -7,4 +7,5 @@ public interface IProgrammeInterestRepository
     Task<ProgrammeInterest?> GetByIdAsync(int id, CancellationToken ct = default);
     Task<IReadOnlyList<ProgrammeInterest>> GetByUserIdAsync(int userId, CancellationToken ct = default);
     Task SaveChangesAsync(CancellationToken ct = default);
+    Task<int> CountApprovedByProgrammeIdAsync(int programmeId, CancellationToken ct = default);
 }

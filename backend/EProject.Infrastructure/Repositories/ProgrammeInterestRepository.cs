@@ -1,4 +1,4 @@
-using EProject.Application.Abstractions.Interactions;
+﻿using EProject.Application.Abstractions.Interactions;
 using EProject.Domain.Entities;
 using EProject.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -30,6 +30,8 @@ public sealed class ProgrammeInterestRepository : IProgrammeInterestRepository
             .OrderByDescending(x => x.CreatedAt)
             .ToListAsync(ct);
 
+        public Task<int> CountApprovedByProgrammeIdAsync(int programmeId, CancellationToken ct = default)
+        => _db.ProgrammeInterests.CountAsync(x => x.ProgrammeId == programmeId && x.Status == EProject.Domain.Enums.ProgrammeInterestStatus.Approved, ct);
     public Task SaveChangesAsync(CancellationToken ct = default) 
         => _db.SaveChangesAsync(ct);
 }

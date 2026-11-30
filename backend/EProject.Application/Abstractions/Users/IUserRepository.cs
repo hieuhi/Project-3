@@ -1,4 +1,4 @@
-using EProject.Domain.Entities;
+﻿using EProject.Domain.Entities;
 
 namespace EProject.Application.Abstractions.Users;
 
@@ -24,6 +24,7 @@ public interface IUserRepository
         User user,
         CancellationToken cancellationToken = default);
 
-    Task SaveChangesAsync(
-        CancellationToken cancellationToken = default);     
+        Task<User?> GetByIdWithProfileAsync(int id, CancellationToken cancellationToken = default);
+    Task SaveChangesAsync(CancellationToken cancellationToken = default);     
 }
+
