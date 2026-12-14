@@ -46,7 +46,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('Đăng nhập', style: TextStyle(fontSize: 28, fontFamily: 'serif', fontWeight: FontWeight.bold)),
+                    const Text('Sign In', style: TextStyle(fontSize: 28, fontFamily: 'serif', fontWeight: FontWeight.bold)),
                     const SizedBox(height: 24),
                     if (_error != null) ...[
                       Text(_error!, style: const TextStyle(color: Colors.red)),
@@ -54,13 +54,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     ],
                     TextField(
                       controller: _usernameController,
-                      decoration: const InputDecoration(labelText: 'Tên đăng nhập', border: OutlineInputBorder()),
+                      decoration: const InputDecoration(labelText: 'Username', border: OutlineInputBorder()),
                     ),
                     const SizedBox(height: 16),
                     TextField(
                       controller: _passwordController,
                       obscureText: true,
-                      decoration: const InputDecoration(labelText: 'Mật khẩu', border: OutlineInputBorder()),
+                      decoration: const InputDecoration(labelText: 'Password', border: OutlineInputBorder()),
                     ),
                     const SizedBox(height: 24),
                     SizedBox(
@@ -71,13 +71,13 @@ class _LoginScreenState extends State<LoginScreen> {
                         onPressed: _isLoading ? null : _submit,
                         child: _isLoading 
                           ? const CircularProgressIndicator(color: Colors.white) 
-                          : const Text('ĐĂNG NHẬP', style: TextStyle(color: Colors.white)),
+                          : const Text('SIGN IN', style: TextStyle(color: Colors.white)),
                       ),
                     ),
                     const SizedBox(height: 16),
                     TextButton(
                       onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterScreen())),
-                      child: const Text('Chưa có tài khoản? Đăng ký ngay'),
+                      child: const Text("Don't have an account? Sign up now"),
                     )
                   ],
                 ),

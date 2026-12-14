@@ -74,7 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Xử lý hiển thị ảnh an toàn
+                      // Safe image display handling
                       if (site.imageUrl.isNotEmpty)
                         Image.network(
                           site.imageUrl, 

@@ -29,7 +29,7 @@ export function remove(id) {
   return apiRequest(`/api/heritage-sites/${id}`, { method: "DELETE" });
 }
 
-// --- Quản lý ảnh ---
+// --- Image Management ---
 
 export function uploadFile(file) {
   const formData = new FormData();

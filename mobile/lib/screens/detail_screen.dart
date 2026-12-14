@@ -40,7 +40,7 @@ class _DetailScreenState extends State<DetailScreen> {
     if (_data == null) {
       return Scaffold(
         appBar: AppBar(backgroundColor: const Color(0xFF211C19), foregroundColor: Colors.white),
-        body: const Center(child: Text('Không tìm thấy dữ liệu')),
+        body: const Center(child: Text('Data not found')),
       );
     }
 
@@ -81,7 +81,7 @@ class _DetailScreenState extends State<DetailScreen> {
             ),
           ),
           
-          // 2. Nội dung chi tiết
+          // 2. Detailed content
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.all(20),
@@ -98,7 +98,7 @@ class _DetailScreenState extends State<DetailScreen> {
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
-                          _data!['categoryName']?.toUpperCase() ?? 'DI SẢN',
+                          _data!['categoryName']?.toUpperCase() ?? 'HERITAGE',
                           style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
                         ),
                       ),
@@ -116,7 +116,7 @@ class _DetailScreenState extends State<DetailScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Mô tả ngắn
+                  // Short description
                   if (_data!['shortDescription'] != null && _data!['shortDescription'].toString().isNotEmpty) ...[
                     Text(
                       _data!['shortDescription'],
@@ -125,8 +125,8 @@ class _DetailScreenState extends State<DetailScreen> {
                     const SizedBox(height: 24),
                   ],
 
-                  // Bối cảnh lịch sử (HTML)
-                  const Text('BỐI CẢNH LỊCH SỬ', style: TextStyle(color: Color(0xFF9B3C2D), fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+                  // Historical background (HTML)
+                  const Text('HISTORICAL BACKGROUND', style: TextStyle(color: Color(0xFF9B3C2D), fontWeight: FontWeight.bold, letterSpacing: 1.2)),
                   const SizedBox(height: 12),
                   HtmlWidget(
                     _data!['historicalBackground'] ?? '',
@@ -137,8 +137,8 @@ class _DetailScreenState extends State<DetailScreen> {
                   const Divider(color: Color(0xFFCFC2AE)),
                   const SizedBox(height: 24),
 
-                  // Kiến trúc & Ý nghĩa (HTML)
-                  const Text('KIẾN TRÚC & Ý NGHĨA', style: TextStyle(color: Color(0xFF9B3C2D), fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+                  // Architecture & Significance (HTML)
+                  const Text('ARCHITECTURE & SIGNIFICANCE', style: TextStyle(color: Color(0xFF9B3C2D), fontWeight: FontWeight.bold, letterSpacing: 1.2)),
                   const SizedBox(height: 12),
                   HtmlWidget(
                     _data!['architectureAndSignificance'] ?? '',
@@ -151,7 +151,7 @@ class _DetailScreenState extends State<DetailScreen> {
             ),
           ),
 
-          // 3. Thư viện ảnh
+          // 3. Photo gallery
           if (images.isNotEmpty)
             SliverToBoxAdapter(
               child: Container(
@@ -162,7 +162,7 @@ class _DetailScreenState extends State<DetailScreen> {
                   children: [
                     const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 20),
-                      child: Text('THƯ VIỆN ẢNH', style: TextStyle(color: Color(0xFF9B3C2D), fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+                      child: Text('PHOTO GALLERY', style: TextStyle(color: Color(0xFF9B3C2D), fontWeight: FontWeight.bold, letterSpacing: 1.2)),
                     ),
                     const SizedBox(height: 16),
                     SizedBox(
@@ -198,7 +198,7 @@ class _DetailScreenState extends State<DetailScreen> {
               ),
             ),
           
-          // Khoảng trống cuối trang
+          // Bottom spacing
           const SliverToBoxAdapter(child: SizedBox(height: 40)),
         ],
       ),

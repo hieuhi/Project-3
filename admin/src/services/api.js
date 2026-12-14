@@ -37,12 +37,12 @@ export async function apiRequest(endpoint, options = {}) {
       if (typeof data === 'object' && (data.message || data.title)) {
         errorMessage = data.message || data.title;
       } else if (typeof data === 'string' && data.trim() !== '') {
-        errorMessage = `Lỗi Server (${response.status}): ${data.substring(0, 100)}`;
+        errorMessage = `Server Error (${response.status}): ${data.substring(0, 100)}`;
       }
     } else if (response.status === 401) {
-      errorMessage = "Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.";
+      errorMessage = "Session expired. Please log in again.";
     } else if (response.status === 413) {
-      errorMessage = "File quá lớn (vượt quá giới hạn 6MB của Server).";
+      errorMessage = "File is too large (exceeds the 6MB server limit).";
     }
 
     const error = new Error(errorMessage);
@@ -53,7 +53,7 @@ export async function apiRequest(endpoint, options = {}) {
 
   return data;
 }
-// Helper: Nếu URL là external (http/https) thì dùng nguyên, nếu là relative thì ghép với API base
+// Helper: Keep external URLs (http/https) as-is; prepend API base for relative URLs
 export function resolveImageUrl(url) {
   if (!url) return 'https://placehold.co/600x400?text=No+Image';
   if (url.startsWith('http://') || url.startsWith('https://')) return url;

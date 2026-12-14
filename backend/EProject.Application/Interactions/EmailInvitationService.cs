@@ -33,11 +33,11 @@ public sealed class EmailInvitationService
 
         try
         {
-            var subject = "Lời mời khám phá di sản từ HeritageTrail";
-            var body = $"<p>Xin chào {req.RecipientName ?? "bạn"},</p>" +
-                       $"<p>Tôi vừa khám phá ra một địa điểm tuyệt vời trên HeritageTrail và nghĩ bạn sẽ thích nó!</p>" +
-                       $"<p>Lời nhắn: {req.PersonalMessage ?? "Hãy cùng tôi khám phá nhé!"}</p>" +
-                       $"<p>Trân trọng,<br/>Một người bạn.</p>";
+            var subject = "Invitation to explore heritage from HeritageTrail";
+            var body = $"<p>Hello {req.RecipientName ?? "friend"},</p>" +
+                       $"<p>I just discovered a wonderful place on HeritageTrail and thought you would like it!</p>" +
+                       $"<p>Message: {req.PersonalMessage ?? "Come explore it with me!"}</p>" +
+                       $"<p>Best regards,<br/>A friend.</p>";
 
             await _emailService.SendAsync(req.RecipientEmail.Trim(), subject, body, true, ct);
             invitation.SentSuccessfully = true;

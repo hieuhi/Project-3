@@ -29,7 +29,7 @@ class Programme {
       slug: json['slug'],
       description: json['shortDescription'] ?? '',
       imageUrl: imgUrl,
-      location: json['location'] ?? 'Việt Nam',
+      location: json['location'] ?? 'Vietnam',
       startDate: DateTime.parse(json['startDate']),
     );
   }

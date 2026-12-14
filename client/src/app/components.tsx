@@ -310,7 +310,7 @@ export function SectionTitle({
 
 export function SiteCard({ site, featured = false }: { site: HeritageSite; featured?: boolean }) {
   const catMap: Record<string, string> = {
-    'Forts': 'Pháo đài', 'Palaces': 'Cung điện', 'Museums': 'Bảo tàng', 'Temples': 'Đền/Chùa', 'Monuments': 'Di tích'
+    'Forts': 'Forts', 'Palaces': 'Palaces', 'Museums': 'Museums', 'Temples': 'Temples', 'Monuments': 'Monuments'
   };
   const displayCategory = catMap[site.category] || site.category;
 
@@ -519,7 +519,7 @@ export function Modal({ open, title, onClose, children, className = 'max-w-3xl',
       window.removeEventListener('keydown', handleKey);
       previousFocusRef.current?.focus();
     };
-  }, [open]); // Chỉ phụ thuộc vào open, không phụ thuộc onClose
+  }, [open]); // Only depends on open, not onClose
 
   if (!open) return null;
   return (

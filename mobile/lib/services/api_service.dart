@@ -3,8 +3,11 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
 class ApiService {
-  // Lưu ý: 10.0.2.2 là địa chỉ IP của máy tính host khi chạy trên Android Emulator
-  static const String baseUrl = 'http://10.0.2.2:5186';
+  // Note: 10.0.2.2 is the host machine's IP address when running on the Android Emulator
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://10.0.2.2:5186',
+  );
   static const storage = FlutterSecureStorage();
 
   static Future<Map<String, String>> _getHeaders() async {
@@ -46,7 +49,7 @@ class ApiService {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return data;
     } else {
-      throw Exception(data['message'] ?? 'Đã xảy ra lỗi kết nối (${response.statusCode})');
+      throw Exception(data['message'] ?? 'Connection error occurred (${response.statusCode})');
     }
   }
 }

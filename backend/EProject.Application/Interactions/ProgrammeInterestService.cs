@@ -27,41 +27,41 @@ public sealed class ProgrammeInterestService
         if (req is null || req.ProgrammeId <= 0) return (false, "Invalid request.");
 
         var programme = await _programmeRepo.GetByIdAsync(req.ProgrammeId, ct);
-        if (programme == null) return (false, "Sự kiện không tồn tại.");
+        if (programme == null) return (false, "Programme does not exist.");
 
-                // Kiểm tra thời gian diễn ra sự kiện
+                // Check programme schedule
         var today = DateTime.UtcNow;
         if (programme.StartDate < today) 
         {
-            return (false, "Sự kiện này đã bắt đầu hoặc đã kết thúc, không thể đăng ký.");
+            return (false, "This programme has already started or ended and cannot be registered for.");
         }
         if (programme.EndDate.HasValue && programme.EndDate.Value < today)
         {
-            return (false, "Sự kiện này đã kết thúc, không thể đăng ký.");
+            return (false, "This programme has already ended and cannot be registered for.");
         }
-// 1. Kiểm tra giới hạn người tham gia
+// 1. Check participant limit
         if (programme.MaxParticipants.HasValue)
         {
             var currentApprovedCount = await _repo.CountApprovedByProgrammeIdAsync(req.ProgrammeId, ct);
             if (currentApprovedCount >= programme.MaxParticipants.Value)
-                return (false, "Sự kiện đã đủ số lượng người tham gia.");
+                return (false, "The programme has reached its maximum number of participants.");
         }
 
-        // 2. Kiểm tra độ tuổi
+        // 2. Check age requirement
         if (programme.MinAge.HasValue)
         {
             var user = await _userRepo.GetByIdWithProfileAsync(userId, ct);
             if (user?.Profile?.DateOfBirth == null)
-                return (false, "Vui lòng cập nhật ngày sinh trong hồ sơ cá nhân để đăng ký sự kiện này.");
+                return (false, "Please update your date of birth in your profile to register for this programme.");
 
             var age = DateTime.Today.Year - user.Profile.DateOfBirth.Value.Year;
             if (user.Profile.DateOfBirth.Value.Date > DateTime.Today.AddYears(-age)) age--;
 
             if (age < programme.MinAge.Value)
-                return (false, $"Bạn chưa đủ {programme.MinAge.Value} tuổi để tham gia sự kiện này.");
+                return (false, $"You must be at least {programme.MinAge.Value} years old to join this programme.");
         }
 
-        // 3. Tạo đơn và Tự động duyệt (Approved)
+        // 3. Create registration and auto-approve (Approved)
         var interest = new ProgrammeInterest
         {
             ProgrammeId = req.ProgrammeId,

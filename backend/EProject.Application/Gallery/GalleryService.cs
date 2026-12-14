@@ -27,7 +27,7 @@ public sealed class GalleryService
         if (req is null || string.IsNullOrWhiteSpace(req.ImageUrl))
             return (false, "Image URL is required.", null);
 
-        // Nếu để trống DisplayOrder, tự động lấy thứ tự lớn nhất + 1
+        // If DisplayOrder is not provided, automatically use the highest order + 1
         int finalOrder = req.DisplayOrder ?? 0;
         if (req.DisplayOrder == null)
         {

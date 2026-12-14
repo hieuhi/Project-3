@@ -30,15 +30,15 @@ function Dashboard({ authUser, onUnauthorized }) {
         setLoading(true);
         setError("");
 
-        // Gọi song song các API
+        // Call APIs in parallel
         const [sitesRes, membersRes, queriesRes, programmesRes] = await Promise.allSettled([
-          apiRequest("/api/heritage-sites?pageSize=100"), // Lấy tối đa để đếm
+          apiRequest("/api/heritage-sites?pageSize=100"), // Fetch max items for counting
           apiRequest("/api/members"),
           apiRequest("/api/queries"),
           apiRequest("/api/programmes"),
         ]);
 
-        // Hàm phụ trợ đếm số lượng (Ưu tiên totalCount nếu API có phân trang)
+        // Helper to count items (prefer totalCount if API is paginated)
         const getCount = (res) => {
           if (res.status !== "fulfilled" || !res.value) return 0;
           const data = res.value;
@@ -48,7 +48,7 @@ function Dashboard({ authUser, onUnauthorized }) {
           return 0;
         };
 
-        // Xử lý danh sách câu hỏi
+        // Process query list
         let queryList = [];
         if (queriesRes.status === "fulfilled" && queriesRes.value) {
           queryList = Array.isArray(queriesRes.value)
@@ -64,7 +64,7 @@ function Dashboard({ authUser, onUnauthorized }) {
             programmes: getCount(programmesRes),
           });
 
-          // Lấy 5 câu hỏi mới nhất
+          // Get the 5 most recent queries
           setRecentQueries(queryList.slice(0, 5));
         }
       } catch (err) {
@@ -73,7 +73,7 @@ function Dashboard({ authUser, onUnauthorized }) {
           return;
         }
         if (mounted) {
-          setError(err.message || "Không thể tải dữ liệu Dashboard.");
+          setError(err.message || "Unable to load Dashboard data.");
         }
       } finally {
         if (mounted) {
@@ -90,23 +90,23 @@ function Dashboard({ authUser, onUnauthorized }) {
   }, [onUnauthorized]);
 
   const queryColumns = [
-    { title: "Tiêu đề", dataIndex: "subject", key: "subject", ellipsis: true },
-    { title: "Người gửi", dataIndex: ["user", "username"], key: "user", render: (text) => text || "Khách" },
+    { title: "Subject", dataIndex: "subject", key: "subject", ellipsis: true },
+    { title: "Sender", dataIndex: ["user", "username"], key: "user", render: (text) => text || "Guest" },
     {
-      title: "Trạng thái",
+      title: "Status",
       dataIndex: "status",
       key: "status",
       render: (status) => (
           <Tag color={status === "Pending" || !status ? "orange" : "green"}>
-            {status === "Pending" || !status ? "Chờ xử lý" : "Đã trả lời"}
+            {status === "Pending" || !status ? "Pending" : "Replied"}
           </Tag>
       ),
     },
     {
-      title: "Ngày gửi",
+      title: "Date",
       dataIndex: "createdAt",
       key: "createdAt",
-      render: (val) => val ? new Date(val).toLocaleDateString("vi-VN") : "N/A"
+      render: (val) => val ? new Date(val).toLocaleDateString("en-US") : "N/A"
     },
   ];
 
@@ -117,14 +117,14 @@ function Dashboard({ authUser, onUnauthorized }) {
             <span className="page-kicker">ADMINISTRATION</span>
             <h1>Dashboard</h1>
             <p>
-              Chào mừng trở lại, <strong>{authUser?.username}</strong>. Dưới đây là tình hình hoạt động của hệ thống.
+              Welcome back, <strong>{authUser?.username}</strong>. Here is an overview of system activity.
             </p>
           </div>
         </div>
 
         {loading && (
             <div className="status-card" style={{ textAlign: 'center', padding: '50px' }}>
-              <Spin size="large" tip="Đang tải dữ liệu..." />
+              <Spin size="large" tip="Loading data..." />
             </div>
         )}
 
@@ -136,7 +136,7 @@ function Dashboard({ authUser, onUnauthorized }) {
                 <Col xs={24} sm={12} lg={6}>
                   <Card bordered={false} style={{ borderRadius: 8, boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
                     <Statistic
-                        title="Tổng số Di sản"
+                        title="Total Heritage Sites"
                         value={stats.sites}
                         prefix={<GlobalOutlined style={{ color: "#1890ff" }} />}
                         valueStyle={{ color: "#1890ff", fontWeight: "bold" }}
@@ -146,7 +146,7 @@ function Dashboard({ authUser, onUnauthorized }) {
                 <Col xs={24} sm={12} lg={6}>
                   <Card bordered={false} style={{ borderRadius: 8, boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
                     <Statistic
-                        title="Thành viên đăng ký"
+                        title="Registered Members"
                         value={stats.members}
                         prefix={<TeamOutlined style={{ color: "#52c41a" }} />}
                         valueStyle={{ color: "#52c41a", fontWeight: "bold" }}
@@ -156,7 +156,7 @@ function Dashboard({ authUser, onUnauthorized }) {
                 <Col xs={24} sm={12} lg={6}>
                   <Card bordered={false} style={{ borderRadius: 8, boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
                     <Statistic
-                        title="Câu hỏi chờ trả lời"
+                        title="Pending Queries"
                         value={stats.queries}
                         prefix={<MessageOutlined style={{ color: "#faad14" }} />}
                         valueStyle={{ color: "#faad14", fontWeight: "bold" }}
@@ -166,7 +166,7 @@ function Dashboard({ authUser, onUnauthorized }) {
                 <Col xs={24} sm={12} lg={6}>
                   <Card bordered={false} style={{ borderRadius: 8, boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
                     <Statistic
-                        title="Chương trình sự kiện"
+                        title="Events & Programmes"
                         value={stats.programmes}
                         prefix={<CalendarOutlined style={{ color: "#eb2f96" }} />}
                         valueStyle={{ color: "#eb2f96", fontWeight: "bold" }}
@@ -178,7 +178,7 @@ function Dashboard({ authUser, onUnauthorized }) {
               <Row gutter={[16, 16]}>
                 <Col xs={24} lg={16}>
                   <Card
-                      title={<Space><MessageOutlined /> Câu hỏi mới nhất từ người dùng</Space>}
+                      title={<Space><MessageOutlined /> Latest User Queries</Space>}
                       bordered={false}
                       style={{ borderRadius: 8, boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}
                   >
@@ -188,33 +188,33 @@ function Dashboard({ authUser, onUnauthorized }) {
                         rowKey="id"
                         pagination={false}
                         size="small"
-                        locale={{ emptyText: "Chưa có câu hỏi nào." }}
+                        locale={{ emptyText: "No queries yet." }}
                     />
                   </Card>
                 </Col>
 
                 <Col xs={24} lg={8}>
                   <Card
-                      title="Trạng thái Hệ thống"
+                      title="System Status"
                       bordered={false}
                       style={{ borderRadius: 8, boxShadow: "0 2px 8px rgba(0,0,0,0.05)", height: "100%" }}
                   >
                     <Space direction="vertical" size="middle" style={{ width: "100%" }}>
                       <div style={{ display: "flex", justifyContent: "space-between" }}>
                         <Text>API Backend</Text>
-                        <Tag color="success">Hoạt động</Tag>
+                        <Tag color="success">Operational</Tag>
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between" }}>
-                        <Text>Database Azure</Text>
-                        <Tag color="success">Ổn định</Tag>
+                        <Text>Azure Database</Text>
+                        <Tag color="success">Healthy</Tag>
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between" }}>
-                        <Text>Dịch vụ Email</Text>
-                        <Tag color="processing">Sẵn sàng</Tag>
+                        <Text>Email Service</Text>
+                        <Tag color="processing">Ready</Tag>
                       </div>
                       <div style={{ marginTop: 16 }}>
                         <Text type="secondary" style={{ fontSize: 12 }}>
-                          Hệ thống đang chạy trên môi trường Production (Azure Cloud).
+                          The system is running in Production (Azure Cloud).
                         </Text>
                       </div>
                     </Space>

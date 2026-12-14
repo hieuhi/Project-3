@@ -26,9 +26,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Đăng ký thành công! Vui lòng đăng nhập.')),
+          const SnackBar(content: Text('Registration successful! Please sign in.')),
         );
-        Navigator.pop(context); // Quay lại trang Login
+        Navigator.pop(context); // Return to Login screen
       }
     } catch (e) {
       setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
@@ -44,7 +44,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xFF211C19),
         foregroundColor: Colors.white,
-        title: const Text('Đăng ký tài khoản'),
+        title: const Text('Create Account'),
       ),
       body: Center(
         child: SingleChildScrollView(
@@ -64,13 +64,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       Text(_error!, style: const TextStyle(color: Colors.red)),
                       const SizedBox(height: 16),
                     ],
-                    TextField(controller: _usernameController, decoration: const InputDecoration(labelText: 'Tên đăng nhập', border: OutlineInputBorder())),
+                    TextField(controller: _usernameController, decoration: const InputDecoration(labelText: 'Username', border: OutlineInputBorder())),
                     const SizedBox(height: 12),
-                    TextField(controller: _fullNameController, decoration: const InputDecoration(labelText: 'Họ và tên', border: OutlineInputBorder())),
+                    TextField(controller: _fullNameController, decoration: const InputDecoration(labelText: 'Full Name', border: OutlineInputBorder())),
                     const SizedBox(height: 12),
                     TextField(controller: _emailController, decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder())),
                     const SizedBox(height: 12),
-                    TextField(controller: _passwordController, obscureText: true, decoration: const InputDecoration(labelText: 'Mật khẩu', border: OutlineInputBorder())),
+                    TextField(controller: _passwordController, obscureText: true, decoration: const InputDecoration(labelText: 'Password', border: OutlineInputBorder())),
                     const SizedBox(height: 24),
                     SizedBox(
                       width: double.infinity,
@@ -80,7 +80,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         onPressed: _isLoading ? null : _submit,
                         child: _isLoading 
                           ? const CircularProgressIndicator(color: Colors.white) 
-                          : const Text('ĐĂNG KÝ', style: TextStyle(color: Colors.white)),
+                          : const Text('SIGN UP', style: TextStyle(color: Colors.white)),
                       ),
                     )
                   ],

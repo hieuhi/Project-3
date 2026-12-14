@@ -25,7 +25,7 @@ function GalleryPage() {
       const res = await getAll();
       setData(res || []);
     } catch (err) {
-      message.error(err.message || "Tải dữ liệu thất bại");
+      message.error(err.message || "Failed to load data");
     } finally {
       setLoading(false);
     }
@@ -63,30 +63,30 @@ function GalleryPage() {
       const values = await form.validateFields();
       if (editing) {
         await update(editing.id, values);
-        message.success("Đã cập nhật ảnh");
+        message.success("Image updated");
       } else {
         if (!values.imageUrl) {
-          message.error("Vui lòng tải ảnh lên hoặc nhập URL");
+          message.error("Please upload an image or enter a URL");
           return;
         }
         await create(values);
-        message.success("Đã thêm ảnh mới vào thư viện");
+        message.success("New image added to gallery");
       }
       setModalOpen(false);
       load();
     } catch (err) {
       if (err?.errorFields) return;
-      message.error(err.message || "Lưu thất bại");
+      message.error(err.message || "Failed to save");
     }
   }
 
   async function handleDelete(id) {
     try {
       await remove(id);
-      message.success("Đã xóa ảnh khỏi thư viện");
+      message.success("Image deleted from gallery");
       load();
     } catch (err) {
-      message.error(err.message || "Xóa thất bại");
+      message.error(err.message || "Failed to delete");
     }
   }
 
@@ -95,9 +95,9 @@ function GalleryPage() {
     try {
       const res = await uploadFile(file);
       form.setFieldsValue({ imageUrl: res.url });
-      message.success("Tải ảnh lên thành công");
+      message.success("Image uploaded successfully");
     } catch (err) {
-      message.error(err.message || "Upload thất bại");
+      message.error(err.message || "Upload failed");
     } finally {
       setUploading(false);
     }
@@ -108,19 +108,19 @@ function GalleryPage() {
     <main className="admin-main">
       <div className="page-heading">
         <div>
-          <span className="page-kicker">QUẢN LÝ HÌNH ẢNH</span>
-          <h1>Thư viện ảnh (Gallery)</h1>
-          <p>Quản lý hình ảnh chung của website (Banner, ảnh sự kiện, phong cảnh...)</p>
+          <span className="page-kicker">MEDIA MANAGEMENT</span>
+          <h1>Image Gallery</h1>
+          <p>Manage general website images (Banners, events, landscapes...)</p>
         </div>
       </div>
 
       <Space style={{ marginBottom: 24 }}>
-        <Button icon={<ReloadOutlined />} onClick={load}>Tải lại</Button>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Thêm Ảnh mới</Button>
+        <Button icon={<ReloadOutlined />} onClick={load}>Reload</Button>
+        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Add New Image</Button>
       </Space>
 
       {loading ? (
-        <div>Đang tải dữ liệu...</div>
+        <div>Loading data...</div>
       ) : (
         <Row gutter={[16, 16]}>
           {data.map((item) => (
@@ -136,20 +136,20 @@ function GalleryPage() {
                       preview={{ src: `https://heritagetrail-edcrd3cqeqbfgaff.indiasouthcentral-01.azurewebsites.net${item.imageUrl}` }}
                     />
                     {!item.isActive && (
-                      <Tag color="red" style={{ position: "absolute", top: 10, left: 10 }}>Đã ẩn</Tag>
+                      <Tag color="red" style={{ position: "absolute", top: 10, left: 10 }}>Hidden</Tag>
                     )}
                   </div>
                 }
                 actions={[
-                  <Button type="text" icon={<EditOutlined />} onClick={() => openEdit(item)} key="edit">Sửa</Button>,
-                  <Popconfirm title="Xóa ảnh này?" onConfirm={() => handleDelete(item.id)} key="delete" okText="Xóa" cancelText="Hủy">
-                    <Button type="text" danger icon={<DeleteOutlined />}>Xóa</Button>
+                  <Button type="text" icon={<EditOutlined />} onClick={() => openEdit(item)} key="edit">Edit</Button>,
+                  <Popconfirm title="Delete this image?" onConfirm={() => handleDelete(item.id)} key="delete" okText="Delete" cancelText="Cancel">
+                    <Button type="text" danger icon={<DeleteOutlined />}>Delete</Button>
                   </Popconfirm>
                 ]}
               >
                 <Card.Meta
-                  title={item.caption || "Không có chú thích"}
-                  description={`Thứ tự: ${item.displayOrder}`}
+                  title={item.caption || "No caption"}
+                  description={`Order: ${item.displayOrder}`}
                 />
               </Card>
             </Col>
@@ -158,38 +158,38 @@ function GalleryPage() {
       )}
 
       <Modal
-        title={editing ? "Sửa thông tin Ảnh" : "Thêm Ảnh mới"}
+        title={editing ? "Edit Image Info" : "Add New Image"}
         open={modalOpen}
         onCancel={() => setModalOpen(false)}
         onOk={handleSubmit}
-        okText="Lưu"
-        cancelText="Hủy"
+        okText="Save"
+        cancelText="Cancel"
         destroyOnHidden
       >
         <Form form={form} layout="vertical">
           {!editing && (
-            <Form.Item label="Tải ảnh lên" required>
+            <Form.Item label="Upload Image" required>
               <Space>
                 <Form.Item name="imageUrl" noStyle>
-                  <Input placeholder="URL ảnh (hoặc tải lên bên cạnh)" style={{ width: 300 }} />
+                  <Input placeholder="Image URL (or upload next to it)" style={{ width: 300 }} />
                 </Form.Item>
                 <Upload accept="image/*" showUploadList={false} beforeUpload={handleUpload} disabled={uploading}>
-                  <Button icon={<UploadOutlined />} loading={uploading}>Tải lên</Button>
+                  <Button icon={<UploadOutlined />} loading={uploading}>Upload</Button>
                 </Upload>
               </Space>
             </Form.Item>
           )}
 
-          <Form.Item name="caption" label="Chú thích ảnh">
+          <Form.Item name="caption" label="Image Caption">
             <Input.TextArea rows={2} />
           </Form.Item>
 
-          <Form.Item name="displayOrder" label="Thứ tự hiển thị" extra="Bỏ trống để tự động tăng theo thứ tự upload">
-            <InputNumber min={0} placeholder="Tự động" style={{ width: "100%" }} />
+          <Form.Item name="displayOrder" label="Display Order" extra="Leave blank to auto-increment by upload order">
+            <InputNumber min={0} placeholder="Auto" style={{ width: "100%" }} />
           </Form.Item>
 
           {editing && (
-            <Form.Item name="isActive" label="Đang hiển thị" valuePropName="checked">
+            <Form.Item name="isActive" label="Visible" valuePropName="checked">
               <Switch />
             </Form.Item>
           )}

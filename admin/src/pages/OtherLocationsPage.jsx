@@ -32,7 +32,7 @@ function OtherLocationsPage() {
       const res = await getAll();
       setData(res || []);
     } catch (err) {
-      message.error(err.message || "Tải dữ liệu thất bại");
+      message.error(err.message || "Failed to load data");
     } finally {
       setLoading(false);
     }
@@ -70,26 +70,26 @@ function OtherLocationsPage() {
       const values = await form.validateFields();
       if (editing) {
         await update(editing.id, values);
-        message.success("Đã cập nhật địa điểm");
+        message.success("Location updated");
       } else {
         await create(values);
-        message.success("Đã thêm địa điểm mới");
+        message.success("New location added");
       }
       setModalOpen(false);
       load();
     } catch (err) {
       if (err?.errorFields) return;
-      message.error(err.message || "Lưu thất bại");
+      message.error(err.message || "Failed to save");
     }
   }
 
   async function handleDelete(id) {
     try {
       await remove(id);
-      message.success("Đã xóa địa điểm");
+      message.success("Location deleted");
       load();
     } catch (err) {
-      message.error(err.message || "Xóa thất bại");
+      message.error(err.message || "Failed to delete");
     }
   }
 
@@ -109,14 +109,14 @@ function OtherLocationsPage() {
         caption: file.name,
         isPrimary: imageList.length === 0,
       });
-      message.success("Tải ảnh lên thành công");
+      message.success("Image uploaded successfully");
       
       const updated = await getAll();
       const updatedSite = updated.find(x => x.id === imageSite.id);
       setImageList(updatedSite?.images || []);
       load();
     } catch (err) {
-      message.error(err.message || "Upload thất bại");
+      message.error(err.message || "Upload failed");
     } finally {
       setUploading(false);
     }
@@ -126,13 +126,13 @@ function OtherLocationsPage() {
   async function handleDeleteImage(imageId) {
     try {
       await deleteSiteImage(imageId);
-      message.success("Đã xóa ảnh");
+      message.success("Image deleted");
       const updated = await getAll();
       const updatedSite = updated.find(x => x.id === imageSite.id);
       setImageList(updatedSite?.images || []);
       load();
     } catch (err) {
-      message.error("Xóa ảnh thất bại");
+      message.error("Failed to delete image");
     }
   }
 
@@ -143,29 +143,29 @@ function OtherLocationsPage() {
 
   const columns = [
     { title: "ID", dataIndex: "id", width: 60 },
-    { title: "Tên địa điểm", dataIndex: "name" },
-    { title: "Địa chỉ", dataIndex: "location" },
+    { title: "Location Name", dataIndex: "name" },
+    { title: "Address", dataIndex: "location" },
     { 
-      title: "Mô tả", 
+      title: "Description", 
       dataIndex: "description", 
       ellipsis: true,
       render: (text) => stripHtml(text)
     },
     {
-      title: "Trạng thái",
+      title: "Status",
       dataIndex: "isActive",
       width: 120,
-      render: (v) => (v ? <Tag color="green">Hoạt động</Tag> : <Tag color="red">Đã ẩn</Tag>),
+      render: (v) => (v ? <Tag color="green">Active</Tag> : <Tag color="red">Hidden</Tag>),
     },
     {
-      title: "Hành động",
+      title: "Actions",
       width: 280,
       render: (_, r) => (
         <Space>
-          <Button icon={<PictureOutlined />} size="small" onClick={() => openImages(r)}>Ảnh</Button>
-          <Button icon={<EditOutlined />} size="small" onClick={() => openEdit(r)}>Sửa</Button>
-          <Popconfirm title="Xóa địa điểm này?" onConfirm={() => handleDelete(r.id)} okText="Xóa" cancelText="Hủy">
-            <Button icon={<DeleteOutlined />} size="small" danger>Xóa</Button>
+          <Button icon={<PictureOutlined />} size="small" onClick={() => openImages(r)}>Images</Button>
+          <Button icon={<EditOutlined />} size="small" onClick={() => openEdit(r)}>Edit</Button>
+          <Popconfirm title="Delete this location?" onConfirm={() => handleDelete(r.id)} okText="Delete" cancelText="Cancel">
+            <Button icon={<DeleteOutlined />} size="small" danger>Delete</Button>
           </Popconfirm>
         </Space>
       ),
@@ -176,63 +176,63 @@ function OtherLocationsPage() {
     <main className="admin-main">
       <div className="page-heading">
         <div>
-          <span className="page-kicker">QUẢN LÝ NỘI DUNG</span>
-          <h1>Địa điểm Di sản Khác</h1>
-          <p>Quản lý các địa điểm văn hóa, lịch sử không thuộc danh mục chính</p>
+          <span className="page-kicker">CONTENT MANAGEMENT</span>
+          <h1>Other Heritage Locations</h1>
+          <p>Manage cultural and historical locations outside main categories</p>
         </div>
       </div>
 
       <Space style={{ marginBottom: 16 }}>
-        <Button icon={<ReloadOutlined />} onClick={load}>Tải lại</Button>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Thêm Địa điểm</Button>
+        <Button icon={<ReloadOutlined />} onClick={load}>Reload</Button>
+        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Add Location</Button>
       </Space>
 
       <Table rowKey="id" loading={loading} columns={columns} dataSource={data} pagination={{ pageSize: 10 }} />
 
-      {/* Modal Thêm/Sửa */}
+      {/* Add/Edit Modal */}
       <Modal 
-        title={editing ? "Sửa Địa điểm" : "Thêm Địa điểm mới"} 
+        title={editing ? "Edit Location" : "Add New Location"} 
         open={modalOpen} 
         onCancel={() => setModalOpen(false)} 
         onOk={handleSubmit} 
-        okText="Lưu" 
-        cancelText="Hủy" 
+        okText="Save" 
+        cancelText="Cancel" 
         width={700} 
         destroyOnHidden
       >
         <Form form={form} layout="vertical">
-          <Form.Item name="name" label="Tên địa điểm" rules={[{ required: true, message: "Nhập tên" }]}>
+          <Form.Item name="name" label="Location Name" rules={[{ required: true, message: "Enter name" }]}>
             <Input />
           </Form.Item>
 
           {!editing && (
-            <Form.Item name="slug" label="Slug (chữ thường a-z, số, dấu -)" rules={[
-              { required: true, message: "Nhập slug" },
-              { pattern: /^[a-z0-9-]+$/, message: "Chỉ a-z, 0-9, dấu -" }
+            <Form.Item name="slug" label="Slug (lowercase a-z, numbers, -)" rules={[
+              { required: true, message: "Enter slug" },
+              { pattern: /^[a-z0-9-]+$/, message: "Only a-z, 0-9, and - allowed" }
             ]}>
-              <Input placeholder="VD: chua-mot-cot" />
+              <Input placeholder="e.g., one-pillar-pagoda" />
             </Form.Item>
           )}
 
-          <Form.Item name="location" label="Địa chỉ" rules={[{ required: true, message: "Nhập địa chỉ" }]}>
+          <Form.Item name="location" label="Address" rules={[{ required: true, message: "Enter address" }]}>
             <Input />
           </Form.Item>
 
-          <Form.Item name="description" label="Mô tả chi tiết (HTML cho phép)" rules={[{ required: true, message: "Nhập mô tả" }]}>
-            <Input.TextArea rows={5} placeholder="<p>Nội dung mô tả...</p>" />
+          <Form.Item name="description" label="Detailed Description (HTML allowed)" rules={[{ required: true, message: "Enter description" }]}>
+            <Input.TextArea rows={5} placeholder="<p>Description content...</p>" />
           </Form.Item>
 
           {editing && (
-            <Form.Item name="isActive" label="Đang hoạt động" valuePropName="checked">
+            <Form.Item name="isActive" label="Active" valuePropName="checked">
               <Switch />
             </Form.Item>
           )}
         </Form>
       </Modal>
 
-      {/* Modal Quản lý Ảnh */}
+      {/* Image Management Modal */}
       <Modal 
-        title={`Quản lý ảnh: ${imageSite?.name}`} 
+        title={`Manage Images: ${imageSite?.name}`} 
         open={imageModalOpen} 
         onCancel={() => setImageModalOpen(false)} 
         footer={null} 
@@ -240,22 +240,22 @@ function OtherLocationsPage() {
       >
         <div style={{ marginBottom: 16 }}>
           <Upload accept="image/*" showUploadList={false} beforeUpload={handleUpload} disabled={uploading}>
-            <Button icon={<UploadOutlined />} loading={uploading}>Tải ảnh lên</Button>
+            <Button icon={<UploadOutlined />} loading={uploading}>Upload Image</Button>
           </Upload>
         </div>
         {imageList.length === 0 ? (
-          <Empty description="Chưa có ảnh nào" />
+          <Empty description="No images yet" />
         ) : (
           <Space wrap size="middle">
             {imageList.map((img) => (
               <div key={img.id} style={{ border: img.isPrimary ? "2px solid #4f46e5" : "1px solid #e5e7eb", padding: 8, borderRadius: 8, position: "relative", background: "#fff" }}>
                 <Image src={resolveImageUrl(img.imageUrl)} fallback="https://placehold.co/600x400?text=No+Image" width={150} height={100} style={{ objectFit: "cover", borderRadius: 4 }} />
                 <div style={{ marginTop: 8, display: "flex", gap: 4, justifyContent: "center" }}>
-                  <Popconfirm title="Xóa ảnh này?" onConfirm={() => handleDeleteImage(img.id)}>
+                  <Popconfirm title="Delete this image?" onConfirm={() => handleDeleteImage(img.id)}>
                     <Button size="small" danger icon={<DeleteOutlined />} />
                   </Popconfirm>
                 </div>
-                {img.isPrimary && <Tag color="blue" style={{ position: "absolute", top: 12, right: 12 }}>Đại diện</Tag>}
+                {img.isPrimary && <Tag color="blue" style={{ position: "absolute", top: 12, right: 12 }}>Primary</Tag>}
               </div>
             ))}
           </Space>

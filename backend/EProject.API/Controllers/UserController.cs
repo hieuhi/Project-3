@@ -66,6 +66,6 @@ public class UserController : ControllerBase
         user.Profile.UpdatedAt = DateTime.UtcNow;
 
         await _userRepo.SaveChangesAsync(ct);
-        return Ok(new { message = "Cập nhật thông tin thành công" });
+        return Ok(new { message = "Profile updated successfully" });
     }
 }

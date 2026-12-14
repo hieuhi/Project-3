@@ -15,11 +15,11 @@ class ProfileScreen extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text('Bạn chưa đăng nhập', style: TextStyle(fontSize: 18)),
+            const Text('You are not signed in', style: TextStyle(fontSize: 18)),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginScreen())),
-              child: const Text('Đi đến Đăng nhập'),
+              child: const Text('Go to Sign In'),
             )
           ],
         ),
@@ -41,7 +41,7 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          Text(user['username'] ?? 'Người dùng', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, fontFamily: 'serif')),
+          Text(user['username'] ?? 'User', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, fontFamily: 'serif')),
           Text(user['email'] ?? '', style: TextStyle(color: Colors.grey[600])),
           const SizedBox(height: 32),
           Card(
@@ -50,8 +50,8 @@ class ProfileScreen extends StatelessWidget {
               children: [
                 ListTile(
                   leading: const Icon(Icons.badge, color: Color(0xFF9B3C2D)),
-                  title: const Text('Vai trò'),
-                  trailing: Text(user['role'] == 'Admin' ? 'Quản trị viên' : 'Thành viên', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  title: const Text('Role'),
+                  trailing: Text(user['role'] == 'Admin' ? 'Administrator' : 'Member', style: const TextStyle(fontWeight: FontWeight.bold)),
                 ),
                 const Divider(height: 1),
                 ListTile(
@@ -69,7 +69,7 @@ class ProfileScreen extends StatelessWidget {
             child: OutlinedButton.icon(
               onPressed: () => context.read<AuthProvider>().logout(),
               icon: const Icon(Icons.logout, color: Colors.red),
-              label: const Text('ĐĂNG XUẤT', style: TextStyle(color: Colors.red)),
+              label: const Text('SIGN OUT', style: TextStyle(color: Colors.red)),
               style: OutlinedButton.styleFrom(side: const BorderSide(color: Colors.red)),
             ),
           )

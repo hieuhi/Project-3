@@ -25,7 +25,7 @@ class _ProgrammesScreenState extends State<ProgrammesScreen> {
       final res = await ApiService.get('/api/programmes');
       final items = res as List;
       setState(() {
-        // Chỉ lấy các sự kiện đang active
+        // Only include active events
         _programmes = items
             .where((e) => e['isActive'] == true)
             .map((e) => Programme.fromJson(e))
@@ -44,12 +44,12 @@ class _ProgrammesScreenState extends State<ProgrammesScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xFF211C19),
         foregroundColor: Colors.white,
-        title: const Text('Sự kiện & Lễ hội'),
+        title: const Text('Events & Festivals'),
       ),
       body: _isLoading 
         ? const Center(child: CircularProgressIndicator())
         : _programmes.isEmpty 
-          ? const Center(child: Text('Chưa có sự kiện nào sắp diễn ra.'))
+          ? const Center(child: Text('No upcoming events yet.'))
           : ListView.builder(
               padding: const EdgeInsets.all(16),
               itemCount: _programmes.length,

@@ -5,10 +5,10 @@ import dayjs from "dayjs";
 import { getAllInterests, updateInterestStatus } from "../services/interactionService";
 
 const STATUS_MAP = {
-  0: { color: "orange", text: "Chờ duyệt" },
-  1: { color: "green", text: "Đã duyệt" },
-  2: { color: "red", text: "Từ chối" },
-  3: { color: "default", text: "Đã hủy" },
+  0: { color: "orange", text: "Pending" },
+  1: { color: "green", text: "Approved" },
+  2: { color: "red", text: "Rejected" },
+  3: { color: "default", text: "Cancelled" },
 };
 
 function ProgrammeInterestsPage() {
@@ -21,7 +21,7 @@ function ProgrammeInterestsPage() {
       const res = await getAllInterests();
       setData(res || []);
     } catch (err) {
-      message.error(err.message || "Tải dữ liệu thất bại");
+      message.error(err.message || "Failed to load data");
     } finally {
       setLoading(false);
     }
@@ -34,18 +34,18 @@ function ProgrammeInterestsPage() {
   async function handleUpdateStatus(id, status) {
     try {
       await updateInterestStatus(id, status);
-      message.success("Đã cập nhật trạng thái");
+      message.success("Status updated");
       load();
     } catch (err) {
-      message.error(err.message || "Cập nhật thất bại");
+      message.error(err.message || "Failed to update");
     }
   }
 
   const columns = [
     { title: "ID", dataIndex: "id", width: 60 },
-    { title: "Sự kiện", dataIndex: "programmeTitle" },
+    { title: "Event", dataIndex: "programmeTitle" },
     { 
-      title: "Người đăng ký", 
+      title: "Registrant", 
       render: (_, r) => (
         <div>
           <b>{r.username}</b><br />
@@ -53,20 +53,20 @@ function ProgrammeInterestsPage() {
         </div>
       )
     },
-    { title: "Số điện thoại", dataIndex: "phoneNumber" },
+    { title: "Phone Number", dataIndex: "phoneNumber" },
     { 
-      title: "Lời nhắn", 
+      title: "Message", 
       dataIndex: "message",
       ellipsis: true,
     },
     { 
-      title: "Ngày đăng ký", 
+      title: "Registered Date", 
       dataIndex: "createdAt",
       width: 150,
       render: (val) => dayjs(val).format("DD/MM/YYYY HH:mm")
     },
     {
-      title: "Trạng thái",
+      title: "Status",
       dataIndex: "status",
       width: 120,
       render: (val) => {
@@ -75,17 +75,17 @@ function ProgrammeInterestsPage() {
       },
     },
     {
-      title: "Hành động",
+      title: "Actions",
       width: 200,
       render: (_, r) => (
         <Space>
           {r.status === 0 && (
             <>
-              <Popconfirm title="Duyệt đơn này?" onConfirm={() => handleUpdateStatus(r.id, 1)}>
-                <Button type="primary" size="small" icon={<CheckOutlined />}>Duyệt</Button>
+              <Popconfirm title="Approve this registration?" onConfirm={() => handleUpdateStatus(r.id, 1)}>
+                <Button type="primary" size="small" icon={<CheckOutlined />}>Approve</Button>
               </Popconfirm>
-              <Popconfirm title="Từ chối đơn này?" onConfirm={() => handleUpdateStatus(r.id, 2)}>
-                <Button danger size="small" icon={<CloseOutlined />}>Từ chối</Button>
+              <Popconfirm title="Reject this registration?" onConfirm={() => handleUpdateStatus(r.id, 2)}>
+                <Button danger size="small" icon={<CloseOutlined />}>Reject</Button>
               </Popconfirm>
             </>
           )}
@@ -98,14 +98,14 @@ function ProgrammeInterestsPage() {
     <main className="admin-main">
       <div className="page-heading">
         <div>
-          <span className="page-kicker">QUẢN LÝ SỰ KIỆN</span>
-          <h1>Duyệt Đăng ký Sự kiện</h1>
-          <p>Xem và phê duyệt danh sách người dùng đăng ký tham gia các chương trình</p>
+          <span className="page-kicker">EVENT MANAGEMENT</span>
+          <h1>Event Registration Approvals</h1>
+          <p>Review and approve user registrations for programmes</p>
         </div>
       </div>
 
       <Space style={{ marginBottom: 16 }}>
-        <Button icon={<ReloadOutlined />} onClick={load}>Tải lại</Button>
+        <Button icon={<ReloadOutlined />} onClick={load}>Reload</Button>
       </Space>
 
       <Table rowKey="id" loading={loading} columns={columns} dataSource={data} pagination={{ pageSize: 10 }} />

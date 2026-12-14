@@ -16,7 +16,7 @@ function AboutUsPage() {
       const res = await getAboutUs();
       setData(res || []);
     } catch (err) {
-      message.error(err.message || "Tải dữ liệu thất bại");
+      message.error(err.message || "Failed to load data");
     } finally {
       setLoading(false);
     }
@@ -44,37 +44,37 @@ function AboutUsPage() {
     try {
       const values = await form.validateFields();
       await updateAboutUs(editing.id, values);
-      message.success("Đã cập nhật nội dung About Us");
+      message.success("About Us content updated");
       setModalOpen(false);
       load();
     } catch (err) {
       if (err?.errorFields) return;
-      message.error(err.message || "Lưu thất bại");
+      message.error(err.message || "Failed to save");
     }
   }
 
-  // Hàm loại bỏ thẻ HTML để hiển thị an toàn trên Bảng
+  // Strip HTML tags for safe display in the table
   const stripHtml = (html) => {
     if (!html) return "";
     return html.replace(/<[^>]*>?/gm, '');
   };
 
   const columns = [
-    { title: "Thứ tự", dataIndex: "displayOrder", width: 80 },
-    { title: "Mã định danh (Key)", dataIndex: "key", width: 200 },
-    { title: "Tiêu đề", dataIndex: "title", width: 250, ellipsis: true },
+    { title: "Order", dataIndex: "displayOrder", width: 80 },
+    { title: "Identifier (Key)", dataIndex: "key", width: 200 },
+    { title: "Title", dataIndex: "title", width: 250, ellipsis: true },
     { 
-      title: "Nội dung (Text)", 
+      title: "Content (Text)", 
       dataIndex: "bodyHtml", 
       ellipsis: true,
       render: (text) => stripHtml(text)
     },
     {
-      title: "Hành động",
+      title: "Actions",
       width: 100,
       render: (_, r) => (
         <Button icon={<EditOutlined />} size="small" type="primary" ghost onClick={() => openEdit(r)}>
-          Sửa
+          Edit
         </Button>
       ),
     },
@@ -84,34 +84,34 @@ function AboutUsPage() {
     <main className="admin-main">
       <div className="page-heading">
         <div>
-          <span className="page-kicker">QUẢN LÝ NỘI DUNG</span>
-          <h1>Trang About Us</h1>
-          <p>Chỉnh sửa các mục giới thiệu (Sứ mệnh, Đội ngũ, Thành tựu...)</p>
+          <span className="page-kicker">CONTENT MANAGEMENT</span>
+          <h1>About Us Page</h1>
+          <p>Edit introduction sections (Mission, Team, Achievements...)</p>
         </div>
       </div>
 
       <Space style={{ marginBottom: 16 }}>
-        <Button icon={<ReloadOutlined />} onClick={load}>Tải lại</Button>
+        <Button icon={<ReloadOutlined />} onClick={load}>Reload</Button>
       </Space>
 
       <Table rowKey="id" loading={loading} columns={columns} dataSource={data} pagination={false} />
 
       <Modal
-        title={`Sửa: ${editing?.title}`}
+        title={`Edit: ${editing?.title}`}
         open={modalOpen}
         onCancel={() => setModalOpen(false)}
         onOk={handleSubmit}
-        okText="Lưu"
-        cancelText="Hủy"
+        okText="Save"
+        cancelText="Cancel"
         width={700}
         destroyOnHidden
       >
         <Form form={form} layout="vertical">
-          <Form.Item name="title" label="Tiêu đề" rules={[{ required: true, message: "Nhập tiêu đề" }]}>
+          <Form.Item name="title" label="Title" rules={[{ required: true, message: "Enter title" }]}>
             <Input />
           </Form.Item>
-          <Form.Item name="bodyHtml" label="Nội dung (HTML cho phép)" rules={[{ required: true, message: "Nhập nội dung" }]}>
-            <Input.TextArea rows={8} placeholder="<p>Nội dung...</p>" />
+          <Form.Item name="bodyHtml" label="Content (HTML allowed)" rules={[{ required: true, message: "Enter content" }]}>
+            <Input.TextArea rows={8} placeholder="<p>Content...</p>" />
           </Form.Item>
         </Form>
       </Modal>

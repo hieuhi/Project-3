@@ -36,7 +36,7 @@ export function Home() {
     apiRequest('/api/heritage-sites/featured?count=4')
       .then((res: any) => {
         setApiSites(res.map((s: any) => ({
-          slug: s.slug, name: s.name, category: s.categoryName, region: 'Việt Nam', city: s.location, era: 'Di sản', sortYear: 2024,
+          slug: s.slug, name: s.name, category: s.categoryName, region: 'Vietnam', city: s.location, era: 'Heritage', sortYear: 2024,
           image: s.primaryImageUrl ? resolveImageUrl(s.primaryImageUrl) : 'https://placehold.co/600x400?text=No+Image',
           description: s.shortDescription || '', history: '', architecture: '', significance: ''
         })));
@@ -47,8 +47,8 @@ export function Home() {
         setApiProgrammes(res.filter((p: any) => p.isActive).slice(0, 3).map((p: any) => {
           const d = new Date(p.startDate);
           return {
-            slug: p.slug, title: p.title, type: 'Sự kiện', day: d.getDate().toString().padStart(2, '0'), month: 'Th' + (d.getMonth() + 1),
-            fullDate: d.toLocaleDateString('vi-VN'), place: p.location || 'Việt Nam',
+            slug: p.slug, title: p.title, type: 'Event', day: d.getDate().toString().padStart(2, '0'), month: d.toLocaleString('en-US', { month: 'short' }),
+            fullDate: d.toLocaleDateString('en-US'), place: p.location || 'Vietnam',
             image: p.coverImageUrl ? resolveImageUrl(p.coverImageUrl) : 'https://placehold.co/600x400?text=Event',
             summary: p.shortDescription || '', schedule: [], date: p.startDate
           };
@@ -98,7 +98,7 @@ export function Home() {
           <label className="border-b border-[#ded4c4] px-7 py-5 md:border-b-0">
             <span className="field-label text-[#9b3c2d]">{t('regionLabel')}</span>
             <select value={region} onChange={(e) => setRegion(e.target.value)} className="w-full bg-transparent py-1 font-serif text-xl outline-none">
-              {regions.map((item) => <option key={item} value={item}>{item === 'All' ? 'Tất cả' : 'Việt Nam'}</option>)}
+              {regions.map((item) => <option key={item} value={item}>{item === 'All' ? 'All' : 'Vietnam'}</option>)}
             </select>
           </label>
           <button className="flex min-h-20 items-center justify-center gap-3 bg-[#9b3c2d] px-10 text-xs font-bold uppercase tracking-[0.2em] text-white transition hover:bg-[#7d3024]"><Icon name="search" /> {t('searchBtn')}</button>
@@ -170,7 +170,7 @@ export function Home() {
 
 function SiteFilters({ category, region, onCategory, onRegion, sort, onSort }: any) {
   const { t } = useLanguage();
-  const catMap: Record<string, string> = { 'All': 'Tất cả', 'Forts': 'Pháo đài', 'Palaces': 'Cung điện', 'Museums': 'Bảo tàng', 'Temples': 'Đền/Chùa', 'Monuments': 'Di tích' };
+  const catMap: Record<string, string> = { 'All': 'All', 'Forts': 'Forts', 'Palaces': 'Palaces', 'Museums': 'Museums', 'Temples': 'Temples', 'Monuments': 'Monuments' };
   return (
       <div className={`grid gap-4 border-y border-[#cfc2ae] py-6 sm:grid-cols-2 ${onSort ? 'lg:grid-cols-3' : ''}`}>
         <label><span className="field-label">{t('filterCategory')}</span>
@@ -180,16 +180,16 @@ function SiteFilters({ category, region, onCategory, onRegion, sort, onSort }: a
         </label>
         <label><span className="field-label">{t('filterRegion')}</span>
           <select className="field-control" value={region} onChange={(e) => onRegion(e.target.value)}>
-            {regions.map((item) => <option key={item} value={item}>{item === 'All' ? 'Tất cả' : 'Việt Nam'}</option>)}
+            {regions.map((item) => <option key={item} value={item}>{item === 'All' ? 'All' : 'Vietnam'}</option>)}
           </select>
         </label>
         {onSort && (
             <label><span className="field-label">{t('filterSort')}</span>
               <select className="field-control" value={sort} onChange={(e) => onSort(e.target.value)}>
                 <option value="featured">{t('featured')}</option>
-                <option value="name">Tên A-Z</option>
-                <option value="oldest">Cũ nhất</option>
-                <option value="newest">Mới nhất</option>
+                <option value="name">Name A-Z</option>
+                <option value="oldest">Oldest</option>
+                <option value="newest">Newest</option>
               </select>
             </label>
         )}
@@ -207,7 +207,7 @@ export function HeritageSitesPage() {
   useEffect(() => {
     apiRequest('/api/heritage-sites?pageSize=100').then((res: any) => {
       setApiSites(res.items.map((s: any) => ({
-        slug: s.slug, name: s.name, category: s.categoryName, region: 'Việt Nam', city: s.location, era: 'Di sản', sortYear: 2024,
+        slug: s.slug, name: s.name, category: s.categoryName, region: 'Vietnam', city: s.location, era: 'Heritage', sortYear: 2024,
         image: s.primaryImageUrl ? resolveImageUrl(s.primaryImageUrl) : 'https://placehold.co/600x400?text=No+Image',
         description: s.shortDescription || '', history: '', architecture: '', significance: ''
       })));
@@ -267,7 +267,7 @@ export function HeritageDetailPage() {
     apiRequest(`/api/heritage-sites/${slug}`).then((res: any) => {
       const primary = res.images?.find((i:any) => i.isPrimary)?.imageUrl || res.images?.[0]?.imageUrl;
       setSite({
-        id: res.id, slug: res.slug, name: res.name, category: res.categoryName, region: 'Việt Nam', city: res.location, era: 'Di sản',
+        id: res.id, slug: res.slug, name: res.name, category: res.categoryName, region: 'Vietnam', city: res.location, era: 'Heritage',
         image: primary ? resolveImageUrl(primary) : 'https://placehold.co/600x400?text=No+Image',
         description: res.shortDescription || '', history: res.historicalBackground || '', architecture: res.architectureAndSignificance || '', significance: '',
         images: res.images || []
@@ -278,7 +278,7 @@ export function HeritageDetailPage() {
   const handleInviteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAuthenticated()) {
-      setInviteError('Vui lòng đăng nhập để gửi lời mời.');
+      setInviteError('Please sign in to send an invitation.');
       setInviteStatus('error');
       return;
     }
@@ -300,12 +300,12 @@ export function HeritageDetailPage() {
       setInviteName('');
       setInviteMessage('');
     } catch (err: any) {
-      setInviteError(err.message || 'Gửi email thất bại.');
+      setInviteError(err.message || 'Failed to send email.');
       setInviteStatus('error');
     }
   };
 
-  if (loading) return <div className="p-20 text-center">Đang tải...</div>;
+  if (loading) return <div className="p-20 text-center">Loading...</div>;
   if (!site) return <NotFoundPage />;
 
   const siteGallery = site.images && site.images.length > 0 ? site.images.map((img:any) => ({ src: resolveImageUrl(img.imageUrl), alt: site.name })) : [{ src: site.image, alt: site.name }];
@@ -328,7 +328,7 @@ export function HeritageDetailPage() {
               <p className="eyebrow text-[#a3412f]">{t('detailNotes')}</p>
               <dl className="mt-5 space-y-5 text-sm">
                 <div><dt className="font-semibold">{t('detailLocation')}</dt><dd className="mt-1 text-[#6f655b]">{site.city}</dd></div>
-                <div><dt className="font-semibold">{t('detailBestTime')}</dt><dd className="mt-1 text-[#6f655b]">Tháng 10 - 3 · Buổi sáng</dd></div>
+                <div><dt className="font-semibold">{t('detailBestTime')}</dt><dd className="mt-1 text-[#6f655b]">Oct - Mar · Morning</dd></div>
                 <div><dt className="font-semibold">{t('detailAccessibility')}</dt><dd className="mt-1 text-[#6f655b]">{t('detailAccessibilityDesc')}</dd></div>
               </dl>
               <Link to="/contact" className="primary-button mt-7 w-full justify-center">{t('detailAsk')} <Icon name="arrow" /></Link>
@@ -361,16 +361,16 @@ export function HeritageDetailPage() {
           </div>
         </section>
         
-        {/* Modal Mời bạn bè */}
-        <Modal open={inviteOpen} title="Mời bạn bè" onClose={() => setInviteOpen(false)}>
+        {/* Invite Friends Modal */}
+        <Modal open={inviteOpen} title="Invite friends" onClose={() => setInviteOpen(false)}>
           <div className="p-8">
-            <h2 className="font-serif text-2xl mb-4">Gửi lời mời khám phá</h2>
+            <h2 className="font-serif text-2xl mb-4">Send an invitation</h2>
             
             {inviteStatus === 'success' ? (
               <div className="border border-[#527057] bg-[#e6eee5] p-6 text-center text-[#29452d]">
-                <strong className="block text-lg mb-2">Gửi thành công!</strong>
-                <span>Lời mời đã được gửi đến email của bạn bè.</span>
-                <button className="primary-button mt-6 w-full justify-center" onClick={() => setInviteOpen(false)}>Đóng</button>
+                <strong className="block text-lg mb-2">Sent successfully!</strong>
+                <span>The invitation has been sent to your friend's email.</span>
+                <button className="primary-button mt-6 w-full justify-center" onClick={() => setInviteOpen(false)}>Close</button>
               </div>
             ) : (
               <form onSubmit={handleInviteSubmit} className="space-y-4">
@@ -378,19 +378,19 @@ export function HeritageDetailPage() {
                   <div className="border border-[#a3412f] bg-[#f5e4df] p-3 text-sm text-[#7d3024]">{inviteError}</div>
                 )}
                 <label className="block">
-                  <span className="field-label">Email người nhận</span>
+                  <span className="field-label">Recipient email</span>
                   <input className="field-control" type="email" required value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} placeholder="VD: banthan@example.com" />
                 </label>
                 <label className="block">
-                  <span className="field-label">Tên người nhận (Tùy chọn)</span>
-                  <input className="field-control" type="text" value={inviteName} onChange={(e) => setInviteName(e.target.value)} placeholder="VD: Nguyễn Văn A" />
+                  <span className="field-label">Recipient name (Optional)</span>
+                  <input className="field-control" type="text" value={inviteName} onChange={(e) => setInviteName(e.target.value)} placeholder="e.g., Jane Doe" />
                 </label>
                 <label className="block">
-                  <span className="field-label">Lời nhắn (Tùy chọn)</span>
-                  <textarea className="field-control" rows={3} value={inviteMessage} onChange={(e) => setInviteMessage(e.target.value)} placeholder="Hãy cùng tôi khám phá địa điểm tuyệt vời này nhé!" />
+                  <span className="field-label">Message (Optional)</span>
+                  <textarea className="field-control" rows={3} value={inviteMessage} onChange={(e) => setInviteMessage(e.target.value)} placeholder="Join me in exploring this amazing place!" />
                 </label>
                 <button type="submit" className="primary-button w-full justify-center" disabled={inviteStatus === 'submitting'}>
-                  {inviteStatus === 'submitting' ? 'Đang gửi...' : 'Gửi lời mời'} <Icon name="mail" />
+                  {inviteStatus === 'submitting' ? 'Sending...' : 'Send invitation'} <Icon name="mail" />
                 </button>
               </form>
             )}
@@ -413,7 +413,7 @@ export function ExplorePage() {
   useEffect(() => {
     apiRequest('/api/heritage-sites?pageSize=100').then((res: any) => {
       setApiSites(res.items.map((s: any) => ({
-        slug: s.slug, name: s.name, category: s.categoryName, region: 'Việt Nam', city: s.location, era: 'Di sản', sortYear: 2024,
+        slug: s.slug, name: s.name, category: s.categoryName, region: 'Vietnam', city: s.location, era: 'Heritage', sortYear: 2024,
         image: s.primaryImageUrl ? resolveImageUrl(s.primaryImageUrl) : 'https://placehold.co/600x400?text=No+Image',
         description: s.shortDescription || '', history: '', architecture: '', significance: ''
       })));
@@ -444,32 +444,32 @@ export function ExplorePage() {
 
   return (
       <main>
-        <PageHero eyebrow="Khám phá" title="Tìm kiếm Di sản" intro="Tìm kiếm địa điểm, thành phố hoặc câu chuyện, sau đó tinh chỉnh bộ sưu tập theo loại hình và khu vực." />
+        <PageHero eyebrow="Explore" title="Search Heritage" intro="Search by place, city, or story, then refine the collection by category and region." />
         <section className="page-section">
           <form onSubmit={(e) => { e.preventDefault(); update('q', query.trim()); }} className="grid bg-[#fffdf8] shadow-[0_18px_55px_rgba(53,40,29,.12)] md:grid-cols-[1fr_auto]">
             <label className="flex min-h-20 items-center gap-4 px-6">
               <Icon name="search" className="h-6 w-6 text-[#9b3c2d]" />
-              <span className="sr-only">Tìm kiếm</span>
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm kiếm Chùa Một Cột, Hà Nội..." className="w-full bg-transparent text-base outline-none placeholder:text-[#9b9187]" />
+              <span className="sr-only">Search</span>
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search One Pillar Pagoda, Hanoi..." className="w-full bg-transparent text-base outline-none placeholder:text-[#9b9187]" />
             </label>
-            <button className="bg-[#9b3c2d] px-9 py-5 text-xs font-bold uppercase tracking-[0.18em] text-white">Tìm kiếm</button>
+            <button className="bg-[#9b3c2d] px-9 py-5 text-xs font-bold uppercase tracking-[0.18em] text-white">Search</button>
           </form>
           <div className="mt-8"><SiteFilters category={category} region={region} onCategory={(v) => update('category', v)} onRegion={(v) => update('region', v)} /></div>
-          <p className="my-8 text-sm text-[#6f655b]">Hiển thị {results.length} kết quả{searched ? ` cho "${searched}"` : ''}</p>
+          <p className="my-8 text-sm text-[#6f655b]">Showing {results.length} results{searched ? ` for "${searched}"` : ''}</p>
           {(searched || category !== 'All' || region !== 'All') && (
               <div className="-mt-4 mb-8 flex flex-wrap gap-2">
-                {searched && <span className="border border-[#c8baaa] px-3 py-1.5 text-xs">Từ khóa: {searched}</span>}
+                {searched && <span className="border border-[#c8baaa] px-3 py-1.5 text-xs">Keyword: {searched}</span>}
                 {category !== 'All' && <span className="border border-[#c8baaa] px-3 py-1.5 text-xs">{category}</span>}
                 {region !== 'All' && <span className="border border-[#c8baaa] px-3 py-1.5 text-xs">{region}</span>}
-                <button onClick={() => { setQuery(''); setParams({}); }} className="px-3 py-1.5 text-xs font-semibold text-[#9b3c2d] underline underline-offset-4">Xóa tất cả</button>
+                <button onClick={() => { setQuery(''); setParams({}); }} className="px-3 py-1.5 text-xs font-semibold text-[#9b3c2d] underline underline-offset-4">Clear all</button>
               </div>
           )}
           {results.length ? (
               <div className="grid gap-x-7 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">{results.map((site) => <SiteCard key={site.slug} site={site} />)}</div>
           ) : (
               <div className="border border-[#cfc2ae] px-6 py-20 text-center">
-                <p className="font-serif text-3xl">Không tìm thấy kết quả phù hợp.</p>
-                <button className="secondary-button mt-7" onClick={() => { setQuery(''); setParams({}); }}>Xóa tìm kiếm</button>
+                <p className="font-serif text-3xl">No matching results found.</p>
+                <button className="secondary-button mt-7" onClick={() => { setQuery(''); setParams({}); }}>Clear search</button>
               </div>
           )}
         </section>
@@ -486,12 +486,12 @@ export function EventsPage() {
     apiRequest('/api/programmes').then((res: any) => {
       setApiProgrammes(res.filter((p: any) => p.isActive).map((p: any) => {
         const d = new Date(p.startDate);
-        return { slug: p.slug, title: p.title, type: 'Sự kiện', day: d.getDate().toString().padStart(2, '0'), month: 'Th' + (d.getMonth() + 1), fullDate: d.toLocaleDateString('vi-VN'), place: p.location || 'Việt Nam', image: p.coverImageUrl ? resolveImageUrl(p.coverImageUrl) : 'https://placehold.co/600x400?text=Event', summary: p.shortDescription || '', schedule: [], date: p.startDate };
+        return { slug: p.slug, title: p.title, type: 'Event', day: d.getDate().toString().padStart(2, '0'), month: d.toLocaleString('en-US', { month: 'short' }), fullDate: d.toLocaleDateString('en-US'), place: p.location || 'Vietnam', image: p.coverImageUrl ? resolveImageUrl(p.coverImageUrl) : 'https://placehold.co/600x400?text=Event', summary: p.shortDescription || '', schedule: [], date: p.startDate };
       }));
     }).finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className="p-20 text-center">Đang tải...</div>;
+  if (loading) return <div className="p-20 text-center">Loading...</div>;
 
   const today = new Date();
   const upcoming = apiProgrammes.filter(p => new Date(p.date) >= today).sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime());
@@ -499,15 +499,15 @@ export function EventsPage() {
 
   return (
       <main>
-        <PageHero eyebrow="Chương trình" title="Sự kiện & Lễ hội" intro="Tham gia các hoạt động văn hóa, triển lãm và lễ hội cùng chúng tôi." image={sites[0]?.image} />
+        <PageHero eyebrow="Programmes" title="Events & Festivals" intro="Join our cultural activities, exhibitions, and festivals." image={sites[0]?.image} />
         <section className="page-section">
-          <SectionTitle eyebrow="Sắp diễn ra" title="Chương trình sắp tới" intro="Các sự kiện bạn có thể đăng ký tham gia." />
-          {upcoming.length > 0 ? <div className="mt-10 border-t border-[#bcae9a]">{upcoming.map(p => <ProgrammeRow key={p.slug} programme={p} />)}</div> : <p className="mt-8 text-[#6f655b]">Hiện tại chưa có chương trình nào sắp diễn ra.</p>}
+          <SectionTitle eyebrow="Upcoming" title="Upcoming programmes" intro="Events you can register to attend." />
+          {upcoming.length > 0 ? <div className="mt-10 border-t border-[#bcae9a]">{upcoming.map(p => <ProgrammeRow key={p.slug} programme={p} />)}</div> : <p className="mt-8 text-[#6f655b]">No upcoming programmes at the moment.</p>}
         </section>
         {past.length > 0 && (
           <section className="bg-[#ded3c3] px-5 py-20 sm:px-8 lg:px-12">
             <div className="mx-auto max-w-[1440px]">
-              <SectionTitle eyebrow="Đã diễn ra" title="Chương trình trong quá khứ" />
+              <SectionTitle eyebrow="Past" title="Past programmes" />
               <div className="mt-10 border-t border-[#bcae9a]">{past.map(p => <ProgrammeRow key={p.slug} programme={p} />)}</div>
             </div>
           </section>
@@ -528,23 +528,23 @@ export function EventDetailPage() {
     apiRequest('/api/programmes').then((res: any) => {
       const found = res.find((p: any) => p.slug === slug);
       if (found) {
-        setEvent({ id: found.id, slug: found.slug, title: found.title, type: 'Sự kiện', place: found.location || 'Việt Nam', image: found.coverImageUrl ? resolveImageUrl(found.coverImageUrl) : 'https://placehold.co/600x400?text=Event', summary: found.fullDescription || '', date: new Date(found.startDate).toLocaleDateString('vi-VN') });
+        setEvent({ id: found.id, slug: found.slug, title: found.title, type: 'Event', place: found.location || 'Vietnam', image: found.coverImageUrl ? resolveImageUrl(found.coverImageUrl) : 'https://placehold.co/600x400?text=Event', summary: found.fullDescription || '', date: new Date(found.startDate).toLocaleDateString('en-US') });
       }
     }).finally(() => setLoading(false));
   }, [slug]);
 
   async function registerInterest(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!isAuthenticated()) { setRegMsg("Vui lòng đăng nhập để đăng ký tham gia."); setRegState('error'); return; }
+    if (!isAuthenticated()) { setRegMsg("Please sign in to register."); setRegState('error'); return; }
     setRegState('submitting'); setRegMsg('');
     const data = new FormData(e.currentTarget);
     try {
       await apiRequest('/api/programme-interests', { method: 'POST', body: JSON.stringify({ programmeId: event.id, phoneNumber: data.get('phone'), message: data.get('message') }) });
       setRegState('success');
-    } catch (err: any) { setRegMsg(err.message || 'Đăng ký thất bại.'); setRegState('error'); }
+    } catch (err: any) { setRegMsg(err.message || 'Registration failed.'); setRegState('error'); }
   }
 
-  if (loading) return <div className="p-20 text-center">Đang tải...</div>;
+  if (loading) return <div className="p-20 text-center">Loading...</div>;
   if (!event) return <NotFoundPage />;
 
   return (
@@ -555,21 +555,21 @@ export function EventDetailPage() {
             <div className="space-y-8">
               <div>
                 <p className="eyebrow text-[#a3412f]">{t('detailDiscover')}</p>
-                <h2 className="mt-3 font-serif text-3xl">Chi tiết chương trình</h2>
+                <h2 className="mt-3 font-serif text-3xl">Programme details</h2>
                 <div className="mt-5 text-base leading-8 text-[#5f554c]" dangerouslySetInnerHTML={{ __html: event.summary }} />
               </div>
             </div>
             <aside className="h-fit border border-[#c8baaa] bg-[#fffdf8] p-7">
               <p className="eyebrow text-[#a3412f]">{t('detailAsk')}</p>
-              <h3 className="mt-2 font-serif text-2xl mb-4">Đăng ký tham gia</h3>
+              <h3 className="mt-2 font-serif text-2xl mb-4">Register to attend</h3>
               {regState === 'success' ? (
-                <div className="border border-[#527057] bg-[#e6eee5] p-4 text-sm text-[#29452d]">Đăng ký thành công! Ban tổ chức sẽ liên hệ với bạn sớm nhất.</div>
+                <div className="border border-[#527057] bg-[#e6eee5] p-4 text-sm text-[#29452d]">Registration successful! The organizers will contact you shortly.</div>
               ) : (
                 <form onSubmit={registerInterest} className="space-y-4">
                   {regState === 'error' && <div className="text-sm text-[#a3412f] bg-[#f5e4df] p-3 border border-[#a3412f]">{regMsg}</div>}
-                  <label className="block"><span className="field-label">Số điện thoại</span><input className="field-control" name="phone" required placeholder="0987654321" /></label>
-                  <label className="block"><span className="field-label">Lời nhắn (Tùy chọn)</span><textarea className="field-control" name="message" rows={3} placeholder="Tôi muốn tham gia..." /></label>
-                  <button className="primary-button w-full justify-center" disabled={regState === 'submitting'}>{regState === 'submitting' ? 'Đang gửi...' : 'Xác nhận đăng ký'} <Icon name="arrow" /></button>
+                  <label className="block"><span className="field-label">Phone number</span><input className="field-control" name="phone" required placeholder="0987654321" /></label>
+                  <label className="block"><span className="field-label">Message (Optional)</span><textarea className="field-control" name="message" rows={3} placeholder="I would like to join..." /></label>
+                  <button className="primary-button w-full justify-center" disabled={regState === 'submitting'}>{regState === 'submitting' ? 'Submitting...' : 'Confirm registration'} <Icon name="arrow" /></button>
                 </form>
               )}
             </aside>
@@ -586,15 +586,15 @@ export function GalleryPage() {
 
   useEffect(() => {
     apiRequest('/api/gallery').then((res: any) => {
-      setGallery(res.filter((img: any) => img.isActive).map((img: any) => ({ src: resolveImageUrl(img.imageUrl), title: img.caption || 'Hình ảnh di sản' })));
+      setGallery(res.filter((img: any) => img.isActive).map((img: any) => ({ src: resolveImageUrl(img.imageUrl), title: img.caption || 'Heritage image' })));
     }).finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className="p-20 text-center">Đang tải thư viện...</div>;
+  if (loading) return <div className="p-20 text-center">Loading gallery...</div>;
 
   return (
       <main>
-        <PageHero eyebrow="Thư viện" title="Góc nhìn Di sản" intro="Những khoảnh khắc đẹp về các di sản văn hóa và sự kiện." />
+        <PageHero eyebrow="Gallery" title="Heritage Perspectives" intro="Memorable moments of cultural heritage sites and events." />
         <section className="page-section">
           {gallery.length > 0 ? (
             <div className="grid auto-rows-[250px] gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -605,7 +605,7 @@ export function GalleryPage() {
                 </div>
               ))}
             </div>
-          ) : <div className="text-center py-20 text-[#6f655b]">Thư viện ảnh hiện đang trống.</div>}
+          ) : <div className="text-center py-20 text-[#6f655b]">The gallery is currently empty.</div>}
         </section>
       </main>
   );
@@ -614,16 +614,16 @@ export function GalleryPage() {
 export function AboutPage() {
   return (
       <main>
-        <PageHero eyebrow="Giới thiệu" title="Về HeritageTrail" intro="Nền tảng kết nối cộng đồng với những giá trị văn hóa, lịch sử ngàn năm của dân tộc." />
+        <PageHero eyebrow="About us" title="About HeritageTrail" intro="A platform connecting communities with millennia of cultural and historical heritage." />
         <section className="page-section">
           <div className="mx-auto max-w-3xl space-y-12">
             <div>
-              <h2 className="font-serif text-3xl mb-4">Sứ mệnh của chúng tôi</h2>
-              <p className="text-base leading-8 text-[#5f554c]">HeritageTrail ra đời với mong muốn bảo tồn và lan tỏa những giá trị di sản văn hóa độc đáo của Việt Nam. Chúng tôi tin rằng mỗi viên đá, mỗi mái chùa đều chứa đựng những câu chuyện lịch sử hào hùng và những bài học quý giá.</p>
+              <h2 className="font-serif text-3xl mb-4">Our Mission</h2>
+              <p className="text-base leading-8 text-[#5f554c]">HeritageTrail was created to preserve and share Vietnam's unique cultural heritage. We believe every stone and every pagoda roof holds heroic historical stories and valuable lessons.</p>
             </div>
             <div>
-              <h2 className="font-serif text-3xl mb-4">Tầm nhìn</h2>
-              <p className="text-base leading-8 text-[#5f554c]">Trở thành nền tảng số hàng đầu về khám phá di sản tại Việt Nam, nơi cộng đồng có thể học hỏi, trải nghiệm và chung tay gìn giữ những giá trị truyền thống tốt đẹp.</p>
+              <h2 className="font-serif text-3xl mb-4">Our Vision</h2>
+              <p className="text-base leading-8 text-[#5f554c]">To become a leading digital platform for heritage discovery in Vietnam, where communities can learn, experience, and work together to safeguard enduring cultural traditions.</p>
             </div>
           </div>
         </section>
@@ -638,32 +638,32 @@ export function ContactPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!isAuthenticated()) { setErrorMsg("Vui lòng đăng nhập để gửi câu hỏi."); setState('error'); return; }
+    if (!isAuthenticated()) { setErrorMsg("Please sign in to submit a question."); setState('error'); return; }
     setState('submitting'); setErrorMsg('');
     const data = new FormData(event.currentTarget);
     try {
       await apiRequest('/api/queries', { method: 'POST', body: JSON.stringify({ subject: data.get('subject'), message: data.get('message') }) });
       setState('success'); (event.target as HTMLFormElement).reset();
-    } catch (err: any) { setErrorMsg(err.message || 'Gửi thất bại.'); setState('error'); }
+    } catch (err: any) { setErrorMsg(err.message || 'Submission failed.'); setState('error'); }
   }
 
   return (
       <main>
-        <PageHero eyebrow={t('navContact')} title="Liên hệ với chúng tôi" intro="Gửi câu hỏi hoặc yêu cầu hỗ trợ, chúng tôi sẽ phản hồi sớm nhất có thể." />
+        <PageHero eyebrow={t('navContact')} title="Contact Us" intro="Send us your questions or support requests, and we will respond as soon as possible." />
         <section className="mx-auto max-w-4xl px-5 py-20 sm:px-8 lg:py-28">
           <div className="bg-[#fffdf8] p-7 shadow-[0_18px_55px_rgba(53,40,29,.1)] sm:p-10">
             {state === 'success' ? (
                 <div className="border border-[#527057] bg-[#e6eee5] p-6 text-center text-[#29452d]" role="status">
-                  <strong className="block text-lg mb-2">Gửi thành công!</strong>
-                  <span>Cảm ơn bạn đã liên hệ. Chúng tôi sẽ sớm phản hồi.</span>
-                  <button className="secondary-button mt-6" onClick={() => setState('idle')}>Gửi câu hỏi khác</button>
+                  <strong className="block text-lg mb-2">Sent successfully!</strong>
+                  <span>Thank you for reaching out. We will respond shortly.</span>
+                  <button className="secondary-button mt-6" onClick={() => setState('idle')}>Send another question</button>
                 </div>
             ) : (
                 <form onSubmit={submit} className="space-y-5">
                   {state === 'error' && <div role="alert" className="border border-[#a3412f] bg-[#f5e4df] p-4 text-sm text-[#7d3024]">{errorMsg}</div>}
-                  <label className="block"><span className="field-label">Tiêu đề câu hỏi</span><input className="field-control" name="subject" required minLength={3} placeholder="VD: Hỏi về lịch sử Chùa Một Cột" /></label>
-                  <label className="block"><span className="field-label">Nội dung chi tiết</span><textarea className="field-control min-h-[150px]" name="message" required minLength={10} placeholder="Nhập câu hỏi của bạn..." /></label>
-                  <button className="primary-button w-full justify-center" disabled={state === 'submitting'}>{state === 'submitting' ? 'Đang gửi...' : 'Gửi câu hỏi'} <Icon name="arrow" /></button>
+                  <label className="block"><span className="field-label">Subject</span><input className="field-control" name="subject" required minLength={3} placeholder="e.g., Question about One Pillar Pagoda history" /></label>
+                  <label className="block"><span className="field-label">Message</span><textarea className="field-control min-h-[150px]" name="message" required minLength={10} placeholder="Enter your question..." /></label>
+                  <button className="primary-button w-full justify-center" disabled={state === 'submitting'}>{state === 'submitting' ? 'Sending...' : 'Send question'} <Icon name="arrow" /></button>
                 </form>
             )}
           </div>
@@ -688,32 +688,32 @@ export function RegisterPage() {
     const confirmPassword = String(data.get('confirmPassword') || '');
     const dateOfBirth = String(data.get('dateOfBirth') || '');
 
-    if (password !== confirmPassword) { setErrorMsg('Mật khẩu xác nhận không khớp.'); setState('error'); return; }
+    if (password !== confirmPassword) { setErrorMsg('Passwords do not match.'); setState('error'); return; }
     try {
       await register(username, email, password, fullName, dateOfBirth || undefined);
       navigate('/login');
-    } catch (err: any) { setErrorMsg(err.message || 'Đăng ký thất bại.'); setState('error'); }
+    } catch (err: any) { setErrorMsg(err.message || 'Registration failed.'); setState('error'); }
   }
 
   return (
       <main>
-        <PageHero eyebrow="Tạo tài khoản" title="Tham gia cộng đồng HeritageTrail" intro="Điền thông tin cá nhân để bắt đầu hành trình khám phá." />
+        <PageHero eyebrow="Create account" title="Join the HeritageTrail community" intro="Fill in your details to begin your journey of discovery." />
         <section className="mx-auto max-w-4xl px-5 py-20 sm:px-8 lg:py-28">
           <form onSubmit={handleRegister} className="space-y-5 bg-[#fffdf8] p-7 shadow-[0_18px_55px_rgba(53,40,29,.1)] sm:p-10">
             {state === 'error' && <div role="status" className="border border-[#a3412f] bg-[#f5e4df] p-4 text-sm text-[#7d3024]">{errorMsg}</div>}
             <div>
-              <p className="eyebrow text-[#a3412f]">Thông tin cá nhân</p>
+              <p className="eyebrow text-[#a3412f]">Personal information</p>
               <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                <label className="block"><span className="field-label">Tên đăng nhập</span><input className="field-control" name="username" type="text" required minLength={3} /></label>
-                <label className="block"><span className="field-label">Họ và tên</span><input className="field-control" name="fullName" type="text" required minLength={2} /></label>
+                <label className="block"><span className="field-label">Username</span><input className="field-control" name="username" type="text" required minLength={3} /></label>
+                <label className="block"><span className="field-label">Full name</span><input className="field-control" name="fullName" type="text" required minLength={2} /></label>
                 <label className="block"><span className="field-label">Email</span><input className="field-control" name="email" type="email" required /></label>
-                <label className="block"><span className="field-label">Ngày sinh</span><input className="field-control" name="dateOfBirth" type="date" /></label>
-                <label className="block"><span className="field-label">Mật khẩu</span><input className="field-control" name="password" type="password" required minLength={6} /></label>
-                <label className="block"><span className="field-label">Xác nhận mật khẩu</span><input className="field-control" name="confirmPassword" type="password" required minLength={6} /></label>
+                <label className="block"><span className="field-label">Date of birth</span><input className="field-control" name="dateOfBirth" type="date" /></label>
+                <label className="block"><span className="field-label">Password</span><input className="field-control" name="password" type="password" required minLength={6} /></label>
+                <label className="block"><span className="field-label">Confirm password</span><input className="field-control" name="confirmPassword" type="password" required minLength={6} /></label>
               </div>
             </div>
-            <button className="primary-button w-full justify-center" disabled={state === 'submitting'}>{state === 'submitting' ? 'Đang đăng ký...' : 'Đăng ký tài khoản'} <Icon name="arrow" /></button>
-            <p className="mt-7 border-t border-[#cfc2ae] pt-6 text-center text-sm text-[#6f655b]">Đã có tài khoản? <Link to="/login" className="font-semibold text-[#9b3c2d]">Đăng nhập</Link></p>
+            <button className="primary-button w-full justify-center" disabled={state === 'submitting'}>{state === 'submitting' ? 'Registering...' : 'Create account'} <Icon name="arrow" /></button>
+            <p className="mt-7 border-t border-[#cfc2ae] pt-6 text-center text-sm text-[#6f655b]">Already have an account? <Link to="/login" className="font-semibold text-[#9b3c2d]">Sign in</Link></p>
           </form>
         </section>
       </main>
@@ -733,19 +733,19 @@ export function LoginPage() {
     try {
       const res = await login(username, password);
       if (res.token) { navigate('/'); window.location.reload(); }
-    } catch (err: any) { setErrorMsg(err.message || 'Đăng nhập thất bại.'); setState('error'); }
+    } catch (err: any) { setErrorMsg(err.message || 'Sign in failed.'); setState('error'); }
   }
 
   return (
       <main>
-        <PageHero eyebrow="Chào mừng trở lại" title="Đăng nhập vào HeritageTrail" intro="Truy cập để lưu trữ và quản lý di sản của bạn." />
+        <PageHero eyebrow="Welcome back" title="Sign in to HeritageTrail" intro="Access your account to save and manage your heritage discoveries." />
         <section className="mx-auto max-w-xl px-5 py-20 sm:px-8 lg:py-28">
           <form onSubmit={handleLogin} className="space-y-5 bg-[#fffdf8] p-7 shadow-[0_18px_55px_rgba(53,40,29,.1)] sm:p-10">
             {state === 'error' && <div role="status" className="border border-[#a3412f] bg-[#f5e4df] p-4 text-sm text-[#7d3024]">{errorMsg}</div>}
-            <label className="block"><span className="field-label">Tên đăng nhập</span><input className="field-control" name="username" type="text" required autoComplete="username" /></label>
-            <label className="block"><span className="field-label">Mật khẩu</span><input className="field-control" name="password" type="password" required minLength={6} autoComplete="current-password" /></label>
-            <button className="primary-button w-full justify-center" disabled={state === 'submitting'}>{state === 'submitting' ? 'Đang đăng nhập...' : 'Đăng nhập'} <Icon name="arrow" /></button>
-            <p className="border-t border-[#cfc2ae] pt-6 text-center text-sm">Chưa có tài khoản? <Link to="/register" className="font-semibold text-[#9b3c2d]">Đăng ký ngay</Link></p>
+            <label className="block"><span className="field-label">Username</span><input className="field-control" name="username" type="text" required autoComplete="username" /></label>
+            <label className="block"><span className="field-label">Password</span><input className="field-control" name="password" type="password" required minLength={6} autoComplete="current-password" /></label>
+            <button className="primary-button w-full justify-center" disabled={state === 'submitting'}>{state === 'submitting' ? 'Signing in...' : 'Sign in'} <Icon name="arrow" /></button>
+            <p className="border-t border-[#cfc2ae] pt-6 text-center text-sm">Don't have an account? <Link to="/register" className="font-semibold text-[#9b3c2d]">Register now</Link></p>
           </form>
         </section>
       </main>
@@ -793,7 +793,7 @@ export function ProfilePage() {
       setProfile(newProfile);
       setIsEditModalOpen(false);
     } catch (err: any) {
-      alert(err.message || 'Cập nhật thất bại');
+      alert(err.message || 'Update failed');
     }
   }
 
@@ -801,7 +801,7 @@ export function ProfilePage() {
 
   return (
       <main>
-        <PageHero eyebrow="Tài khoản của bạn" title={`Xin chào, ${profile.fullName || user.username}`} intro="Quản lý thông tin cá nhân và hoạt động của bạn." />
+        <PageHero eyebrow="Your account" title={`Hello, ${profile.fullName || user.username}`} intro="Manage your personal information and activity." />
         <section className="page-section">
           <div className="grid gap-8 lg:grid-cols-[320px_1fr]">
             <aside className="h-fit border border-[#cfc2ae] bg-[#fffdf8] p-7">
@@ -810,43 +810,43 @@ export function ProfilePage() {
               <p className="mt-1 text-sm text-[#6f655b]">{user.email}</p>
               
               <dl className="mt-7 space-y-4 border-t border-[#cfc2ae] pt-6 text-sm">
-                <div><dt className="font-semibold">Họ và tên</dt><dd className="text-[#6f655b]">{profile.fullName || 'Chưa cập nhật'}</dd></div>
-                <div><dt className="font-semibold">Số điện thoại</dt><dd className="text-[#6f655b]">{profile.phoneNumber || 'Chưa cập nhật'}</dd></div>
-                <div><dt className="font-semibold">Nghề nghiệp</dt><dd className="text-[#6f655b]">{profile.occupation || 'Chưa cập nhật'}</dd></div>
-                <div><dt className="font-semibold">Ngày sinh</dt><dd className="text-[#6f655b]">{profile.dateOfBirth ? new Date(profile.dateOfBirth).toLocaleDateString('vi-VN') : 'Chưa cập nhật'}</dd></div>
-                <div><dt className="font-semibold">Vai trò</dt><dd className="text-[#6f655b]">{user.role === 'Admin' ? 'Quản trị viên' : 'Thành viên'}</dd></div>
+                <div><dt className="font-semibold">Full name</dt><dd className="text-[#6f655b]">{profile.fullName || 'Not updated'}</dd></div>
+                <div><dt className="font-semibold">Phone number</dt><dd className="text-[#6f655b]">{profile.phoneNumber || 'Not updated'}</dd></div>
+                <div><dt className="font-semibold">Occupation</dt><dd className="text-[#6f655b]">{profile.occupation || 'Not updated'}</dd></div>
+                <div><dt className="font-semibold">Date of birth</dt><dd className="text-[#6f655b]">{profile.dateOfBirth ? new Date(profile.dateOfBirth).toLocaleDateString('en-US') : 'Not updated'}</dd></div>
+                <div><dt className="font-semibold">Role</dt><dd className="text-[#6f655b]">{user.role === 'Admin' ? 'Administrator' : 'Member'}</dd></div>
               </dl>
               
-              <button onClick={() => setIsEditModalOpen(true)} className="primary-button mt-6 w-full justify-center">Cập nhật thông tin</button>
-              <button onClick={() => { logout(); navigate('/'); window.location.reload(); }} className="secondary-button mt-3 w-full justify-center">Đăng xuất</button>
+              <button onClick={() => setIsEditModalOpen(true)} className="primary-button mt-6 w-full justify-center">Edit profile</button>
+              <button onClick={() => { logout(); navigate('/'); window.location.reload(); }} className="secondary-button mt-3 w-full justify-center">Sign out</button>
             </aside>
 
             <div>
               <div className="flex border-b border-[#cfc2ae] mb-8">
-                <button onClick={() => setActiveTab('queries')} className={`px-6 py-4 font-serif text-xl transition-colors ${activeTab === 'queries' ? 'border-b-2 border-[#9b3c2d] text-[#9b3c2d]' : 'text-[#6f655b] hover:text-[#9b3c2d]'}`}>Lịch sử câu hỏi</button>
-                <button onClick={() => setActiveTab('interests')} className={`px-6 py-4 font-serif text-xl transition-colors ${activeTab === 'interests' ? 'border-b-2 border-[#9b3c2d] text-[#9b3c2d]' : 'text-[#6f655b] hover:text-[#9b3c2d]'}`}>Chương trình tham gia</button>
+                <button onClick={() => setActiveTab('queries')} className={`px-6 py-4 font-serif text-xl transition-colors ${activeTab === 'queries' ? 'border-b-2 border-[#9b3c2d] text-[#9b3c2d]' : 'text-[#6f655b] hover:text-[#9b3c2d]'}`}>Query history</button>
+                <button onClick={() => setActiveTab('interests')} className={`px-6 py-4 font-serif text-xl transition-colors ${activeTab === 'interests' ? 'border-b-2 border-[#9b3c2d] text-[#9b3c2d]' : 'text-[#6f655b] hover:text-[#9b3c2d]'}`}>Registered programmes</button>
               </div>
 
               {loading ? (
-                <div className="text-center py-10">Đang tải dữ liệu...</div>
+                <div className="text-center py-10">Loading data...</div>
               ) : (
                 <div>
                   {activeTab === 'queries' && (
                     <section>
-                      <SectionTitle eyebrow="Câu hỏi của bạn" title="Lịch sử gửi câu hỏi" />
-                      {queries.length === 0 ? (<p className="mt-5 text-sm text-[#6f655b]">Bạn chưa gửi câu hỏi nào.</p>) : (
+                      <SectionTitle eyebrow="Your questions" title="Query history" />
+                      {queries.length === 0 ? (<p className="mt-5 text-sm text-[#6f655b]">You haven't submitted any questions yet.</p>) : (
                         <div className="mt-5 border border-[#cfc2ae] bg-[#fffdf8] divide-y divide-[#cfc2ae]">
                           {queries.map((q: any) => (
                             <div key={q.id} className="p-5">
                               <div className="flex justify-between items-start mb-2">
                                 <h4 className="font-serif text-xl">{q.subject}</h4>
-                                <span className={`text-xs font-bold px-2 py-1 rounded-full ${q.status === 2 ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>{q.status === 2 ? 'Đã trả lời' : 'Chờ xử lý'}</span>
+                                <span className={`text-xs font-bold px-2 py-1 rounded-full ${q.status === 2 ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>{q.status === 2 ? 'Answered' : 'Pending'}</span>
                               </div>
                               <p className="text-sm text-[#5f554c] mb-3">{q.message}</p>
                               {q.responses && q.responses.length > 0 && (
                                 <div className="bg-[#f1eadf] p-3 border-l-2 border-[#9b3c2d] text-sm text-[#5f554c]">
-                                  <strong className="block mb-1 text-[#9b3c2d]">Phản hồi từ Admin:</strong>
-                                  {q.responses.map((r: any) => (<div key={r.id} className="mb-2 last:mb-0">{r.responseText}<span className="block text-xs text-gray-500 mt-1">{new Date(r.createdAt).toLocaleDateString('vi-VN')}</span></div>))}
+                                  <strong className="block mb-1 text-[#9b3c2d]">Admin response:</strong>
+                                  {q.responses.map((r: any) => (<div key={r.id} className="mb-2 last:mb-0">{r.responseText}<span className="block text-xs text-gray-500 mt-1">{new Date(r.createdAt).toLocaleDateString('en-US')}</span></div>))}
                                 </div>
                               )}
                             </div>
@@ -857,13 +857,13 @@ export function ProfilePage() {
                   )}
                   {activeTab === 'interests' && (
                     <section>
-                      <SectionTitle eyebrow="Sự kiện đã đăng ký" title="Chương trình tham gia" />
-                      {interests.length === 0 ? (<p className="mt-5 text-sm text-[#6f655b]">Bạn chưa đăng ký sự kiện nào.</p>) : (
+                      <SectionTitle eyebrow="Registered events" title="Registered programmes" />
+                      {interests.length === 0 ? (<p className="mt-5 text-sm text-[#6f655b]">You haven't registered for any events yet.</p>) : (
                         <div className="mt-5 border border-[#cfc2ae] bg-[#fffdf8] divide-y divide-[#cfc2ae]">
                           {interests.map((i: any) => (
                             <div key={i.id} className="p-5 flex justify-between items-center">
-                              <div><h4 className="font-serif text-xl text-[#9b3c2d]">{i.programmeTitle}</h4><p className="text-sm text-[#6f655b] mt-1">SĐT: {i.phoneNumber} | Đăng ký ngày: {new Date(i.createdAt).toLocaleDateString('vi-VN')}</p></div>
-                              <span className={`text-xs font-bold px-3 py-1.5 rounded-full ${i.status === 1 ? 'bg-green-100 text-green-700' : i.status === 2 ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-orange-700'}`}>{i.status === 1 ? 'Đã duyệt' : i.status === 2 ? 'Từ chối' : 'Chờ duyệt'}</span>
+                              <div><h4 className="font-serif text-xl text-[#9b3c2d]">{i.programmeTitle}</h4><p className="text-sm text-[#6f655b] mt-1">Phone: {i.phoneNumber} | Registered on: {new Date(i.createdAt).toLocaleDateString('en-US')}</p></div>
+                              <span className={`text-xs font-bold px-3 py-1.5 rounded-full ${i.status === 1 ? 'bg-green-100 text-green-700' : i.status === 2 ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-orange-700'}`}>{i.status === 1 ? 'Approved' : i.status === 2 ? 'Rejected' : 'Pending'}</span>
                             </div>
                           ))}
                         </div>
@@ -876,13 +876,13 @@ export function ProfilePage() {
           </div>
         </section>
 
-        <Modal open={isEditModalOpen} title="Cập nhật thông tin cá nhân" onClose={() => setIsEditModalOpen(false)}>
+        <Modal open={isEditModalOpen} title="Edit profile" onClose={() => setIsEditModalOpen(false)}>
           <form onSubmit={handleUpdateProfile} className="p-8 space-y-4">
-            <label className="block"><span className="field-label">Họ và tên</span><input className="field-control" name="fullName" defaultValue={profile.fullName} required /></label>
-            <label className="block"><span className="field-label">Ngày sinh</span><input className="field-control" name="dateOfBirth" type="date" defaultValue={profile.dateOfBirth ? new Date(profile.dateOfBirth).toISOString().split('T')[0] : ''} /></label>
-            <label className="block"><span className="field-label">Số điện thoại</span><input className="field-control" name="phoneNumber" defaultValue={profile.phoneNumber} /></label>
-            <label className="block"><span className="field-label">Nghề nghiệp</span><input className="field-control" name="occupation" defaultValue={profile.occupation} /></label>
-            <button type="submit" className="primary-button w-full justify-center mt-6">Lưu thay đổi</button>
+            <label className="block"><span className="field-label">Full name</span><input className="field-control" name="fullName" defaultValue={profile.fullName} required /></label>
+            <label className="block"><span className="field-label">Date of birth</span><input className="field-control" name="dateOfBirth" type="date" defaultValue={profile.dateOfBirth ? new Date(profile.dateOfBirth).toISOString().split('T')[0] : ''} /></label>
+            <label className="block"><span className="field-label">Phone number</span><input className="field-control" name="phoneNumber" defaultValue={profile.phoneNumber} /></label>
+            <label className="block"><span className="field-label">Occupation</span><input className="field-control" name="occupation" defaultValue={profile.occupation} /></label>
+            <button type="submit" className="primary-button w-full justify-center mt-6">Save changes</button>
           </form>
         </Modal>
       </main>
@@ -893,9 +893,9 @@ export function NotFoundPage() {
       <main className="grid min-h-[70vh] place-items-center bg-[#2a211d] px-5 py-24 text-center text-white">
         <div>
           <p className="eyebrow text-[#e8bd76]">404</p>
-          <h1 className="mt-4 font-serif text-5xl">Không tìm thấy trang</h1>
-          <p className="mt-5 text-white/65">Trang bạn đang tìm kiếm không tồn tại hoặc đã bị di chuyển.</p>
-          <Link to="/" className="primary-button mt-9">Về trang chủ <Icon name="arrow" /></Link>
+          <h1 className="mt-4 font-serif text-5xl">Page not found</h1>
+          <p className="mt-5 text-white/65">The page you are looking for does not exist or has been moved.</p>
+          <Link to="/" className="primary-button mt-9">Back to home <Icon name="arrow" /></Link>
         </div>
       </main>
   );

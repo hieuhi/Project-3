@@ -22,7 +22,7 @@ public class ProgrammeInterestsController : ControllerBase
         var res = await _service.RegisterAsync(userId, req, ct);
         if (!res.Success) return BadRequest(new { message = res.Error });
         
-        return Ok(new { message = "Đăng ký tham gia thành công. Chúng tôi sẽ liên hệ với bạn sớm nhất!" });
+        return Ok(new { message = "Registration successful. We will contact you as soon as possible!" });
     }
 
     [HttpGet("my")]
@@ -50,6 +50,6 @@ public class ProgrammeInterestsController : ControllerBase
     {
         var res = await _service.UpdateStatusAsync(id, req, ct);
         if (!res.Success) return BadRequest(new { message = res.Error });
-        return Ok(new { message = "Cập nhật trạng thái thành công" });
+        return Ok(new { message = "Status updated successfully" });
     }
 }

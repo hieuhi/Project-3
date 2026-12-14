@@ -1,4 +1,6 @@
-export const API_BASE_URL = "https://heritagetrail-edcrd3cqeqbfgaff.indiasouthcentral-01.azurewebsites.net";
+export const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ||
+  "https://heritagetrail-edcrd3cqeqbfgaff.indiasouthcentral-01.azurewebsites.net";
 
 export function resolveImageUrl(url: string | null | undefined): string {
   if (!url) return 'https://placehold.co/600x400?text=No+Image';
@@ -36,7 +38,7 @@ export async function apiRequest(endpoint: string, options: RequestInit = {}) {
   }
 
   if (!response.ok) {
-    throw new Error(data?.message || data?.title || `Lỗi API (${response.status})`);
+    throw new Error(data?.message || data?.title || `API error (${response.status})`);
   }
 
   return data;

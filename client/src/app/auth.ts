@@ -28,7 +28,7 @@ export async function login(username: string, password: string) {
   return res;
 }
 
-// Cập nhật hàm register để nhận thêm dateOfBirth
+// Updated register function to accept dateOfBirth
 export async function register(username: string, email: string, password: string, fullName: string, dateOfBirth?: string) {
   return apiRequest("/api/Auth/register", {
     method: "POST",
@@ -36,12 +36,12 @@ export async function register(username: string, email: string, password: string
   });
 }
 
-// Hàm mới: Lấy thông tin cá nhân đầy đủ
+// New function: Fetch full user profile
 export async function getMyProfile() {
   return apiRequest("/api/User/profile");
 }
 
-// Hàm mới: Cập nhật thông tin cá nhân
+// New function: Update user profile
 export async function updateMyProfile(data: any) {
   return apiRequest("/api/User/profile", {
     method: "PUT",

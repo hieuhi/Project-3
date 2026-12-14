@@ -23,7 +23,7 @@ function CategoriesPage() {
       const res = await getActive();
       setData(res || []);
     } catch (err) {
-      message.error(err.message || "Tải dữ liệu thất bại");
+      message.error(err.message || "Failed to load data");
     } finally {
       setLoading(false);
     }
@@ -61,49 +61,49 @@ function CategoriesPage() {
       const values = await form.validateFields();
       if (editing) {
         await update(editing.id, values);
-        message.success("Đã cập nhật Danh mục");
+        message.success("Category updated");
       } else {
         await create(values);
-        message.success("Đã tạo Danh mục");
+        message.success("Category created");
       }
       setModalOpen(false);
       load();
     } catch (err) {
       if (err?.errorFields) return;
-      message.error(err.message || "Lưu thất bại");
+      message.error(err.message || "Failed to save");
     }
   }
 
   async function handleDelete(id) {
     try {
       await remove(id);
-      message.success("Đã xóa (tạm ẩn) Danh mục");
+      message.success("Category deleted (hidden)");
       load();
     } catch (err) {
-      message.error(err.message || "Xóa thất bại");
+      message.error(err.message || "Failed to delete");
     }
   }
 
   const columns = [
     { title: "ID", dataIndex: "id", width: 60 },
-    { title: "Tên danh mục", dataIndex: "name" },
+    { title: "Category Name", dataIndex: "name" },
     { title: "Slug", dataIndex: "slug" },
-    { title: "Mô tả", dataIndex: "description", ellipsis: true },
-    { title: "Thứ tự", dataIndex: "displayOrder", width: 80 },
+    { title: "Description", dataIndex: "description", ellipsis: true },
+    { title: "Order", dataIndex: "displayOrder", width: 80 },
     {
-      title: "Trạng thái",
+      title: "Status",
       dataIndex: "isActive",
       width: 120,
-      render: (v) => (v ? <Tag color="green">Hoạt động</Tag> : <Tag color="red">Đã ẩn</Tag>),
+      render: (v) => (v ? <Tag color="green">Active</Tag> : <Tag color="red">Hidden</Tag>),
     },
     {
-      title: "Hành động",
+      title: "Actions",
       width: 170,
       render: (_, r) => (
         <Space>
-          <Button icon={<EditOutlined />} size="small" onClick={() => openEdit(r)}>Sửa</Button>
-          <Popconfirm title="Xóa Danh mục này?" onConfirm={() => handleDelete(r.id)} okText="Xóa" cancelText="Hủy">
-            <Button icon={<DeleteOutlined />} size="small" danger>Xóa</Button>
+          <Button icon={<EditOutlined />} size="small" onClick={() => openEdit(r)}>Edit</Button>
+          <Popconfirm title="Delete this category?" onConfirm={() => handleDelete(r.id)} okText="Delete" cancelText="Cancel">
+            <Button icon={<DeleteOutlined />} size="small" danger>Delete</Button>
           </Popconfirm>
         </Space>
       ),
@@ -114,52 +114,52 @@ function CategoriesPage() {
     <main className="admin-main">
       <div className="page-heading">
         <div>
-          <span className="page-kicker">QUẢN LÝ NỘI DUNG</span>
-          <h1>Danh mục Di sản</h1>
-          <p>Quản lý các loại hình di sản (Pháo đài, Cung điện, Bảo tàng...)</p>
+          <span className="page-kicker">CONTENT MANAGEMENT</span>
+          <h1>Heritage Categories</h1>
+          <p>Manage heritage types (Fortresses, Palaces, Museums...)</p>
         </div>
       </div>
 
       <Space style={{ marginBottom: 16 }} wrap>
-        <Button icon={<ReloadOutlined />} onClick={load}>Tải lại</Button>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Thêm Danh mục</Button>
+        <Button icon={<ReloadOutlined />} onClick={load}>Reload</Button>
+        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Add Category</Button>
       </Space>
 
       <Table rowKey="id" loading={loading} columns={columns} dataSource={data} pagination={false} />
 
       <Modal
-        title={editing ? "Sửa Danh mục" : "Thêm Danh mục"}
+        title={editing ? "Edit Category" : "Add Category"}
         open={modalOpen}
         onCancel={() => setModalOpen(false)}
         onOk={handleSubmit}
-        okText="Lưu"
-        cancelText="Hủy"
+        okText="Save"
+        cancelText="Cancel"
         destroyOnHidden
       >
         <Form form={form} layout="vertical">
-          <Form.Item name="name" label="Tên danh mục" rules={[{ required: true, message: "Nhập tên" }]}>
+          <Form.Item name="name" label="Category Name" rules={[{ required: true, message: "Enter name" }]}>
             <Input />
           </Form.Item>
 
           {!editing && (
-            <Form.Item name="slug" label="Slug (chữ thường a-z, số, dấu -)" rules={[
-              { required: true, message: "Nhập slug" },
-              { pattern: /^[a-z0-9-]+$/, message: "Chỉ a-z, 0-9, dấu -" }
+            <Form.Item name="slug" label="Slug (lowercase a-z, numbers, -)" rules={[
+              { required: true, message: "Enter slug" },
+              { pattern: /^[a-z0-9-]+$/, message: "Only a-z, 0-9, and - allowed" }
             ]}>
-              <Input placeholder="VD: phao-dai" />
+              <Input placeholder="e.g., fortresses" />
             </Form.Item>
           )}
 
-          <Form.Item name="description" label="Mô tả">
+          <Form.Item name="description" label="Description">
             <Input.TextArea rows={3} maxLength={500} showCount />
           </Form.Item>
 
-          <Form.Item name="displayOrder" label="Thứ tự hiển thị">
+          <Form.Item name="displayOrder" label="Display Order">
             <InputNumber min={0} />
           </Form.Item>
 
           {editing && (
-            <Form.Item name="isActive" label="Đang hoạt động" valuePropName="checked">
+            <Form.Item name="isActive" label="Active" valuePropName="checked">
               <Switch />
             </Form.Item>
           )}

@@ -10,10 +10,10 @@ import { getAll, reply } from "../services/queryService";
 const { Paragraph, Text } = Typography;
 
 const STATUS_MAP = {
-  0: { color: "orange", text: "Chờ xử lý" },
-  1: { color: "blue", text: "Đang xử lý" },
-  2: { color: "green", text: "Đã trả lời" },
-  3: { color: "default", text: "Đã đóng" },
+  0: { color: "orange", text: "Pending" },
+  1: { color: "blue", text: "In Progress" },
+  2: { color: "green", text: "Replied" },
+  3: { color: "default", text: "Closed" },
 };
 
 function QueriesPage() {
@@ -23,7 +23,7 @@ function QueriesPage() {
   const [selectedQuery, setSelectedQuery] = useState(null);
   const [form] = Form.useForm();
 
-  // State cho Tìm kiếm và Lọc
+  // State for Search and Filter
   const [searchText, setSearchText] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 
@@ -33,7 +33,7 @@ function QueriesPage() {
       const res = await getAll();
       setData(res || []);
     } catch (err) {
-      message.error(err.message || "Tải dữ liệu thất bại");
+      message.error(err.message || "Failed to load data");
     } finally {
       setLoading(false);
     }
@@ -49,13 +49,13 @@ function QueriesPage() {
     }
   }, [modalOpen, selectedQuery, form]);
 
-  // Logic Tìm kiếm & Lọc
+  // Search & Filter Logic
   const filteredData = useMemo(() => {
     return data.filter((item) => {
-      // 1. Lọc theo trạng thái (ép kiểu về string để so sánh với value của Select)
+      // 1. Filter by status (cast to string to match Select value)
       if (statusFilter !== "all" && String(item.status) !== statusFilter) return false;
 
-      // 2. Tìm kiếm theo từ khóa (Người gửi, Email, Tiêu đề)
+      // 2. Search by keyword (Sender, Email, Subject)
       if (searchText) {
         const lowerSearch = searchText.toLowerCase();
         const matchUsername = (item.username || "").toLowerCase().includes(lowerSearch);
@@ -78,19 +78,19 @@ function QueriesPage() {
     try {
       const values = await form.validateFields();
       await reply(selectedQuery.id, { responseText: values.responseText });
-      message.success("Đã gửi phản hồi thành công");
+      message.success("Reply sent successfully");
       setModalOpen(false);
       load();
     } catch (err) {
       if (err?.errorFields) return;
-      message.error(err.message || "Lưu thất bại");
+      message.error(err.message || "Failed to save");
     }
   }
 
   const columns = [
     { title: "ID", dataIndex: "id", width: 60 },
     {
-      title: "Người gửi",
+      title: "Sender",
       render: (_, r) => (
           <div>
             <b>{r.username}</b><br />
@@ -98,15 +98,15 @@ function QueriesPage() {
           </div>
       )
     },
-    { title: "Tiêu đề", dataIndex: "subject" },
+    { title: "Subject", dataIndex: "subject" },
     {
-      title: "Ngày gửi",
+      title: "Sent Date",
       dataIndex: "createdAt",
       width: 150,
       render: (val) => dayjs(val).format("DD/MM/YYYY HH:mm")
     },
     {
-      title: "Trạng thái",
+      title: "Status",
       dataIndex: "status",
       width: 130,
       render: (val) => {
@@ -115,7 +115,7 @@ function QueriesPage() {
       },
     },
     {
-      title: "Hành động",
+      title: "Actions",
       width: 130,
       render: (_, r) => (
           <Button
@@ -125,7 +125,7 @@ function QueriesPage() {
               size="small"
               onClick={() => openReply(r)}
           >
-            {r.status === 2 ? "Xem lại" : "Trả lời"}
+            {r.status === 2 ? "View" : "Reply"}
           </Button>
       ),
     },
@@ -135,17 +135,17 @@ function QueriesPage() {
       <main className="admin-main">
         <div className="page-heading">
           <div>
-            <span className="page-kicker">HỖ TRỢ KHÁCH HÀNG</span>
-            <h1>Câu hỏi của Người dùng</h1>
-            <p>Xem và phản hồi các thắc mắc từ người dùng trên website</p>
+            <span className="page-kicker">CUSTOMER SUPPORT</span>
+            <h1>User Queries</h1>
+            <p>View and respond to inquiries from website users</p>
           </div>
         </div>
 
-        {/* Thanh công cụ: Tìm kiếm, Lọc, Tải lại */}
+        {/* Toolbar: Search, Filter, Reload */}
         <Space style={{ marginBottom: 16, width: "100%", justifyContent: "space-between", flexWrap: "wrap" }}>
           <Space wrap>
             <Input.Search
-                placeholder="Tìm theo tiêu đề, người gửi, email..."
+                placeholder="Search by subject, sender, email..."
                 allowClear
                 enterButton={<SearchOutlined />}
                 style={{ width: 300 }}
@@ -156,26 +156,26 @@ function QueriesPage() {
                 style={{ width: 160 }}
                 onChange={(val) => setStatusFilter(val)}
             >
-              <Select.Option value="all">Tất cả trạng thái</Select.Option>
-              <Select.Option value="0">Chờ xử lý</Select.Option>
-              <Select.Option value="1">Đang xử lý</Select.Option>
-              <Select.Option value="2">Đã trả lời</Select.Option>
-              <Select.Option value="3">Đã đóng</Select.Option>
+              <Select.Option value="all">All Statuses</Select.Option>
+              <Select.Option value="0">Pending</Select.Option>
+              <Select.Option value="1">In Progress</Select.Option>
+              <Select.Option value="2">Replied</Select.Option>
+              <Select.Option value="3">Closed</Select.Option>
             </Select>
           </Space>
 
-          <Button icon={<ReloadOutlined />} onClick={load}>Tải lại</Button>
+          <Button icon={<ReloadOutlined />} onClick={load}>Reload</Button>
         </Space>
 
         <Table rowKey="id" loading={loading} columns={columns} dataSource={filteredData} pagination={{ pageSize: 10 }} />
 
         <Modal
-            title="Chi tiết & Phản hồi"
+            title="Details & Reply"
             open={modalOpen}
             onCancel={() => setModalOpen(false)}
             onOk={handleSubmit}
-            okText="Gửi phản hồi"
-            cancelText="Đóng"
+            okText="Send Reply"
+            cancelText="Close"
             width={700}
             destroyOnHidden
             okButtonProps={{ style: { display: selectedQuery?.status === 2 ? 'none' : 'block' } }}
@@ -183,13 +183,13 @@ function QueriesPage() {
           {selectedQuery && (
               <div style={{ marginBottom: 24 }}>
                 <Descriptions bordered size="small" column={1}>
-                  <Descriptions.Item label="Người gửi">
+                  <Descriptions.Item label="Sender">
                     {selectedQuery.username} ({selectedQuery.email})
                   </Descriptions.Item>
-                  <Descriptions.Item label="Tiêu đề">
+                  <Descriptions.Item label="Subject">
                     <b>{selectedQuery.subject}</b>
                   </Descriptions.Item>
-                  <Descriptions.Item label="Nội dung câu hỏi">
+                  <Descriptions.Item label="Query Content">
                     <Paragraph style={{ whiteSpace: 'pre-wrap', marginBottom: 0 }}>
                       {selectedQuery.message}
                     </Paragraph>
@@ -200,11 +200,11 @@ function QueriesPage() {
 
           {selectedQuery?.responses && selectedQuery.responses.length > 0 && (
               <div style={{ marginBottom: 16, background: '#f6ffed', border: '1px solid #b7eb8f', padding: 12, borderRadius: 8 }}>
-                <Text strong style={{ color: '#52c41a' }}>Đã phản hồi:</Text>
+                <Text strong style={{ color: '#52c41a' }}>Replied:</Text>
                 {selectedQuery.responses.map(res => (
                     <div key={res.id} style={{ marginTop: 8 }}>
                       <div style={{ whiteSpace: 'pre-wrap' }}>{res.responseText}</div>
-                      <small style={{ color: "#888" }}>Bởi {res.adminName} lúc {dayjs(res.createdAt).format("DD/MM/YYYY HH:mm")}</small>
+                      <small style={{ color: "#888" }}>By {res.adminName} at {dayjs(res.createdAt).format("DD/MM/YYYY HH:mm")}</small>
                     </div>
                 ))}
               </div>
@@ -214,10 +214,10 @@ function QueriesPage() {
               <Form form={form} layout="vertical">
                 <Form.Item
                     name="responseText"
-                    label="Nội dung phản hồi"
-                    rules={[{ required: true, message: "Vui lòng nhập nội dung phản hồi" }]}
+                    label="Reply Content"
+                    rules={[{ required: true, message: "Please enter a reply" }]}
                 >
-                  <Input.TextArea rows={4} placeholder="Nhập câu trả lời cho người dùng..." />
+                  <Input.TextArea rows={4} placeholder="Enter your reply to the user..." />
                 </Form.Item>
               </Form>
           )}

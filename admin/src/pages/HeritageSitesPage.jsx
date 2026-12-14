@@ -44,7 +44,7 @@ function HeritageSitesPage() {
       setData(res.items || []);
       setTotal(res.totalCount || 0);
     } catch (err) {
-      message.error(err.message || "Tải dữ liệu thất bại");
+      message.error(err.message || "Failed to load data");
     } finally {
       setLoading(false);
     }
@@ -88,7 +88,7 @@ function HeritageSitesPage() {
       });
       setModalOpen(true);
     } catch (err) {
-      message.error("Không tải được chi tiết");
+      message.error("Failed to load details");
     }
   }
 
@@ -97,26 +97,26 @@ function HeritageSitesPage() {
       const values = await form.validateFields();
       if (editing) {
         await update(editing.id, { ...values, isActive: values.isActive ?? true });
-        message.success("Đã cập nhật Heritage Site");
+        message.success("Heritage Site updated");
       } else {
         await create(values);
-        message.success("Đã tạo Heritage Site");
+        message.success("Heritage Site created");
       }
       setModalOpen(false);
       load();
     } catch (err) {
       if (err?.errorFields) return;
-      message.error(err.message || "Lưu thất bại");
+      message.error(err.message || "Failed to save");
     }
   }
 
   async function handleDelete(id) {
     try {
       await remove(id);
-      message.success("Đã xóa");
+      message.success("Deleted");
       load();
     } catch (err) {
-      message.error(err.message || "Xóa thất bại");
+      message.error(err.message || "Failed to delete");
     }
   }
 
@@ -132,7 +132,7 @@ function HeritageSitesPage() {
       const detail = await getById(siteId);
       setImageList(detail.images || []);
     } catch (err) {
-      message.error("Không tải được danh sách ảnh");
+      message.error("Failed to load image list");
     }
   }
 
@@ -146,12 +146,12 @@ function HeritageSitesPage() {
         isPrimary: imageList.length === 0,
         displayOrder: imageList.length
       });
-      message.success("Tải ảnh lên thành công");
+      message.success("Image uploaded successfully");
       await loadImages(imageSite.id);
       load();
     } catch (err) {
-      console.error("CHI TIẾT LỖI UPLOAD:", err);
-      message.error(err.message || "Upload thất bại");
+      console.error("UPLOAD ERROR DETAILS:", err);
+      message.error(err.message || "Upload failed");
     } finally {
       setUploading(false);
     }
@@ -168,12 +168,12 @@ function HeritageSitesPage() {
         isPrimary: imageList.length === 0,
         displayOrder: imageList.length
       });
-      message.success('Đã thêm ảnh từ URL');
+      message.success('Image added from URL');
       setUrlInput('');
       await loadImages(imageSite.id);
       load();
     } catch (err) {
-      message.error(err.message || 'Thêm thất bại');
+      message.error(err.message || 'Failed to add image');
     } finally {
       setAddingByUrl(false);
     }
@@ -181,39 +181,39 @@ function HeritageSitesPage() {
   async function handleDeleteImage(imageId) {
     try {
       await deleteSiteImage(imageId);
-      message.success("Đã xóa ảnh");
+      message.success("Image deleted");
       await loadImages(imageSite.id);
       load();
     } catch (err) {
-      message.error("Xóa ảnh thất bại");
+      message.error("Failed to delete image");
     }
   }
 
   async function handleSetPrimary(imageId) {
     try {
       await setPrimaryImage(imageId);
-      message.success("Đã đặt làm ảnh đại diện");
+      message.success("Set as primary image");
       await loadImages(imageSite.id);
       load();
     } catch (err) {
-      message.error("Lỗi khi đặt ảnh đại diện");
+      message.error("Failed to set primary image");
     }
   }
 
   const columns = [
     { title: "ID", dataIndex: "id", width: 60 },
-    { title: "Tên", dataIndex: "name" },
-    { title: "Danh mục", dataIndex: "categoryName", width: 130 },
+    { title: "Name", dataIndex: "name" },
+    { title: "Category", dataIndex: "categoryName", width: 130 },
     { title: "Featured", dataIndex: "isFeatured", width: 100, render: (v) => (v ? <Tag color="gold">Featured</Tag> : null) },
     {
-      title: "Hành động",
+      title: "Actions",
       width: 280,
       render: (_, r) => (
         <Space>
-          <Button icon={<PictureOutlined />} size="small" onClick={() => openImages(r)}>Ảnh</Button>
-          <Button icon={<EditOutlined />} size="small" onClick={() => openEdit(r)}>Sửa</Button>
-          <Popconfirm title="Xóa Heritage Site này?" onConfirm={() => handleDelete(r.id)} okText="Xóa" cancelText="Hủy">
-            <Button icon={<DeleteOutlined />} size="small" danger>Xóa</Button>
+          <Button icon={<PictureOutlined />} size="small" onClick={() => openImages(r)}>Images</Button>
+          <Button icon={<EditOutlined />} size="small" onClick={() => openEdit(r)}>Edit</Button>
+          <Popconfirm title="Delete this Heritage Site?" onConfirm={() => handleDelete(r.id)} okText="Delete" cancelText="Cancel">
+            <Button icon={<DeleteOutlined />} size="small" danger>Delete</Button>
           </Popconfirm>
         </Space>
       ),
@@ -224,52 +224,52 @@ function HeritageSitesPage() {
     <main className="admin-main">
       <div className="page-heading">
         <div>
-          <span className="page-kicker">QUẢN LÝ NỘI DUNG</span>
+          <span className="page-kicker">CONTENT MANAGEMENT</span>
           <h1>Heritage Sites</h1>
-          <p>Quản lý danh sách di sản văn hóa lịch sử</p>
+          <p>Manage historical and cultural heritage sites</p>
         </div>
       </div>
 
       <Space style={{ marginBottom: 16 }} wrap>
-        <Input.Search placeholder="Tìm theo tên, địa điểm..." value={search} onChange={(e) => setSearch(e.target.value)} onSearch={handleSearch} style={{ width: 280 }} allowClear />
-        <Select placeholder="Lọc theo danh mục" value={categoryId} onChange={(v) => { setCategoryId(v); setPage(1); }} style={{ width: 180 }} allowClear options={categories.map((c) => ({ label: c.name, value: c.id }))} />
-        <Button icon={<ReloadOutlined />} onClick={load}>Tải lại</Button>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Thêm Heritage Site</Button>
+        <Input.Search placeholder="Search by name, location..." value={search} onChange={(e) => setSearch(e.target.value)} onSearch={handleSearch} style={{ width: 280 }} allowClear />
+        <Select placeholder="Filter by category" value={categoryId} onChange={(v) => { setCategoryId(v); setPage(1); }} style={{ width: 180 }} allowClear options={categories.map((c) => ({ label: c.name, value: c.id }))} />
+        <Button icon={<ReloadOutlined />} onClick={load}>Reload</Button>
+        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Add Heritage Site</Button>
       </Space>
 
       <Table rowKey="id" loading={loading} columns={columns} dataSource={data} pagination={{ current: page, pageSize: pageSize, total: total, showSizeChanger: true, onChange: (p, ps) => { setPage(p); setPageSize(ps); } }} />
 
-      {/* Modal Thêm/Sửa Site */}
-      <Modal title={editing ? "Sửa Heritage Site" : "Thêm Heritage Site"} open={modalOpen} onCancel={() => setModalOpen(false)} onOk={handleSubmit} okText="Lưu" cancelText="Hủy" width={800} destroyOnHidden>
+      {/* Add/Edit Site Modal */}
+      <Modal title={editing ? "Edit Heritage Site" : "Add Heritage Site"} open={modalOpen} onCancel={() => setModalOpen(false)} onOk={handleSubmit} okText="Save" cancelText="Cancel" width={800} destroyOnHidden>
         <Form form={form} layout="vertical">
-          <Form.Item name="categoryId" label="Danh mục" rules={[{ required: true, message: "Chọn danh mục" }]}>
+          <Form.Item name="categoryId" label="Category" rules={[{ required: true, message: "Select a category" }]}>
             <Select options={categories.map((c) => ({ label: c.name, value: c.id }))} />
           </Form.Item>
-          <Form.Item name="name" label="Tên di sản" rules={[{ required: true, message: "Nhập tên" }]}><Input /></Form.Item>
+          <Form.Item name="name" label="Site Name" rules={[{ required: true, message: "Enter name" }]}><Input /></Form.Item>
           {!editing && (
-            <Form.Item name="slug" label="Slug (chữ thường a-z, số, dấu -)" rules={[{ required: true, message: "Nhập slug" }, { pattern: /^[a-z0-9-]+$/, message: "Chỉ a-z, 0-9, dấu -" }]}>
-              <Input placeholder="VD: hoang-thanh-thang-long" />
+            <Form.Item name="slug" label="Slug (lowercase a-z, numbers, -)" rules={[{ required: true, message: "Enter slug" }, { pattern: /^[a-z0-9-]+$/, message: "Only a-z, 0-9, and - allowed" }]}>
+              <Input placeholder="e.g., thang-long-imperial-citadel" />
             </Form.Item>
           )}
-          <Form.Item name="location" label="Địa điểm" rules={[{ required: true, message: "Nhập địa điểm" }]}><Input /></Form.Item>
-          <Form.Item name="shortDescription" label="Mô tả ngắn"><Input.TextArea rows={2} maxLength={500} showCount /></Form.Item>
-          <Form.Item name="historicalBackground" label="Bối cảnh lịch sử (HTML cho phép)" rules={[{ required: true, message: "Nhập nội dung" }]}><Input.TextArea rows={4} placeholder="<p>Nội dung...</p>" /></Form.Item>
-          <Form.Item name="architectureAndSignificance" label="Kiến trúc & Ý nghĩa (HTML)" rules={[{ required: true, message: "Nhập nội dung" }]}><Input.TextArea rows={4} /></Form.Item>
-          <Form.Item name="isFeatured" label="Featured (nổi bật)" valuePropName="checked"><Switch /></Form.Item>
-          {editing && <Form.Item name="isActive" label="Đang hoạt động" valuePropName="checked"><Switch /></Form.Item>}
+          <Form.Item name="location" label="Location" rules={[{ required: true, message: "Enter location" }]}><Input /></Form.Item>
+          <Form.Item name="shortDescription" label="Short Description"><Input.TextArea rows={2} maxLength={500} showCount /></Form.Item>
+          <Form.Item name="historicalBackground" label="Historical Background (HTML allowed)" rules={[{ required: true, message: "Enter content" }]}><Input.TextArea rows={4} placeholder="<p>Content...</p>" /></Form.Item>
+          <Form.Item name="architectureAndSignificance" label="Architecture & Significance (HTML)" rules={[{ required: true, message: "Enter content" }]}><Input.TextArea rows={4} /></Form.Item>
+          <Form.Item name="isFeatured" label="Featured" valuePropName="checked"><Switch /></Form.Item>
+          {editing && <Form.Item name="isActive" label="Active" valuePropName="checked"><Switch /></Form.Item>}
         </Form>
       </Modal>
 
-      {/* Modal Quản lý Ảnh */}
-      <Modal title={`Quản lý ảnh: ${imageSite?.name}`} open={imageModalOpen} onCancel={() => setImageModalOpen(false)} footer={null} width={700}>
+      {/* Image Management Modal */}
+      <Modal title={`Manage Images: ${imageSite?.name}`} open={imageModalOpen} onCancel={() => setImageModalOpen(false)} footer={null} width={700}>
         <div style={{ marginBottom: 12 }}>
           <Upload accept="image/*" showUploadList={false} beforeUpload={handleUpload} disabled={uploading}>
-            <Button icon={<UploadOutlined />} loading={uploading}>Tải ảnh lên</Button>
+            <Button icon={<UploadOutlined />} loading={uploading}>Upload Image</Button>
           </Upload>
         </div>
         <div style={{ marginBottom: 16, display: 'flex', gap: 8 }}>
           <Input
-            placeholder="Hoặc dán URL ảnh (https://...)"
+            placeholder="Or paste image URL (https://...)"
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
             onPressEnter={handleAddByUrl}
@@ -282,21 +282,21 @@ function HeritageSitesPage() {
             loading={addingByUrl}
             disabled={!urlInput.trim()}
           >
-            Thêm từ URL
+            Add from URL
           </Button>
         </div>
         {imageList.length === 0 ? (
-          <Empty description="Chưa có ảnh nào" />
+          <Empty description="No images yet" />
         ) : (
           <Space wrap size="middle">
             {imageList.map((img) => (
               <div key={img.id} style={{ border: img.isPrimary ? "2px solid #4f46e5" : "1px solid #e5e7eb", padding: 8, borderRadius: 8, position: "relative", background: "#fff" }}>
                 <Image src={resolveImageUrl(img.imageUrl)} fallback="https://placehold.co/600x400?text=No+Image" width={150} height={100} style={{ objectFit: "cover", borderRadius: 4 }} />
                 <div style={{ marginTop: 8, display: "flex", gap: 4, justifyContent: "center" }}>
-                  {!img.isPrimary && <Button size="small" icon={<StarOutlined />} onClick={() => handleSetPrimary(img.id)} title="Đặt làm ảnh đại diện" />}
-                  <Popconfirm title="Xóa ảnh này?" onConfirm={() => handleDeleteImage(img.id)}><Button size="small" danger icon={<DeleteOutlined />} /></Popconfirm>
+                  {!img.isPrimary && <Button size="small" icon={<StarOutlined />} onClick={() => handleSetPrimary(img.id)} title="Set as primary image" />}
+                  <Popconfirm title="Delete this image?" onConfirm={() => handleDeleteImage(img.id)}><Button size="small" danger icon={<DeleteOutlined />} /></Popconfirm>
                 </div>
-                {img.isPrimary && <Tag color="blue" style={{ position: "absolute", top: 12, right: 12 }}>Đại diện</Tag>}
+                {img.isPrimary && <Tag color="blue" style={{ position: "absolute", top: 12, right: 12 }}>Primary</Tag>}
               </div>
             ))}
           </Space>

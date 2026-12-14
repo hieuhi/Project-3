@@ -55,7 +55,7 @@ class AuthProvider with ChangeNotifier {
         notifyListeners();
         return null;
       }
-      return 'Không nhận được token từ server.';
+      return 'No token received from server.';
     } catch (e) {
       return e.toString().replaceFirst('Exception: ', '');
     }

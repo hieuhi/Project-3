@@ -12,18 +12,18 @@ import { getAll, create, update, remove, uploadFile } from "../services/programm
 import { getAllInterests, updateInterestStatus } from "../services/interactionService";
 
 const PROGRAMME_TYPES = [
-  { value: 0, label: "Awareness (Nhận thức)" },
-  { value: 1, label: "Cultural (Văn hóa)" },
-  { value: 2, label: "Exhibition (Triển lãm)" },
-  { value: 3, label: "Heritage Walk (Đi bộ di sản)" },
-  { value: 4, label: "Other (Khác)" },
+  { value: 0, label: "Awareness" },
+  { value: 1, label: "Cultural" },
+  { value: 2, label: "Exhibition" },
+  { value: 3, label: "Heritage Walk" },
+  { value: 4, label: "Other" },
 ];
 
 const STATUS_MAP = {
-  0: { color: "orange", text: "Chờ duyệt" },
-  1: { color: "green", text: "Đã duyệt" },
-  2: { color: "red", text: "Từ chối" },
-  3: { color: "default", text: "Đã hủy" },
+  0: { color: "orange", text: "Pending" },
+  1: { color: "green", text: "Approved" },
+  2: { color: "red", text: "Rejected" },
+  3: { color: "default", text: "Cancelled" },
 };
 
 function ProgrammesPage() {
@@ -49,7 +49,7 @@ function ProgrammesPage() {
       const res = await getAll();
       setData(res || []);
     } catch (err) {
-      message.error(err.message || "Tải dữ liệu thất bại");
+      message.error(err.message || "Failed to load data");
     } finally {
       setLoading(false);
     }
@@ -114,26 +114,26 @@ function ProgrammesPage() {
 
       if (editing) {
         await update(editing.id, payload);
-        message.success("Đã cập nhật chương trình");
+        message.success("Programme updated");
       } else {
         await create(payload);
-        message.success("Đã tạo chương trình mới");
+        message.success("New programme created");
       }
       setModalOpen(false);
       load();
     } catch (err) {
       if (err?.errorFields) return;
-      message.error(err.message || "Lưu thất bại");
+      message.error(err.message || "Failed to save");
     }
   }
 
   async function handleDelete(id) {
     try {
       await remove(id);
-      message.success("Đã xóa chương trình");
+      message.success("Programme deleted");
       load();
     } catch (err) {
-      message.error(err.message || "Xóa thất bại");
+      message.error(err.message || "Failed to delete");
     }
   }
 
@@ -142,9 +142,9 @@ function ProgrammesPage() {
     try {
       const res = await uploadFile(file);
       form.setFieldsValue({ coverImageUrl: res.url });
-      message.success("Tải ảnh bìa thành công");
+      message.success("Cover image uploaded successfully");
     } catch (err) {
-      message.error(err.message || "Upload thất bại");
+      message.error(err.message || "Upload failed");
     } finally {
       setUploading(false);
     }
@@ -160,7 +160,7 @@ function ProgrammesPage() {
       const filtered = (res || []).filter(i => i.programmeId === record.id);
       setInterestsData(filtered);
     } catch (err) {
-      message.error("Lỗi tải danh sách đăng ký");
+      message.error("Failed to load registrations");
     } finally {
       setInterestsLoading(false);
     }
@@ -169,46 +169,46 @@ function ProgrammesPage() {
   async function handleUpdateStatus(id, status) {
     try {
       await updateInterestStatus(id, status);
-      message.success("Đã cập nhật trạng thái");
+      message.success("Status updated");
       const res = await getAllInterests();
       const filtered = (res || []).filter(i => i.programmeId === selectedProgramme.id);
       setInterestsData(filtered);
     } catch (err) {
-      message.error(err.message || "Cập nhật thất bại");
+      message.error(err.message || "Failed to update");
     }
   }
 
   const columns = [
     { title: "ID", dataIndex: "id", width: 60 },
-    { title: "Tiêu đề", dataIndex: "title" },
+    { title: "Title", dataIndex: "title" },
     {
-      title: "Loại", dataIndex: "programmeType", width: 160,
+      title: "Type", dataIndex: "programmeType", width: 160,
       render: (val) => {
         const type = PROGRAMME_TYPES.find(t => t.value === val);
         return <Tag color="blue">{type ? type.label : val}</Tag>;
       }
     },
     {
-      title: "Thời gian", width: 200,
+      title: "Schedule", width: 200,
       render: (_, r) => {
         const start = dayjs(r.startDate).format("DD/MM/YYYY");
         const end = r.endDate ? dayjs(r.endDate).format("DD/MM/YYYY") : "";
         return end ? `${start} - ${end}` : start;
       }
     },
-    { title: "Địa điểm", dataIndex: "location" },
-    { title: "Giá vé", dataIndex: "isFree", width: 100, render: (v) => (v ? <Tag color="green">Miễn phí</Tag> : <Tag color="red">Có phí</Tag>) },
-    { title: "Độ tuổi", dataIndex: "minAge", width: 90, render: (v) => (v ? `${v}+` : "Mọi lứa tuổi") },
-    { title: "Giới hạn", dataIndex: "maxParticipants", width: 90, render: (v) => (v ? `${v} người` : "Không giới hạn") },
-    { title: "Trạng thái", dataIndex: "isActive", width: 120, render: (v) => (v ? <Tag color="green">Hoạt động</Tag> : <Tag color="red">Đã ẩn</Tag>) },
+    { title: "Location", dataIndex: "location" },
+    { title: "Ticket", dataIndex: "isFree", width: 100, render: (v) => (v ? <Tag color="green">Free</Tag> : <Tag color="red">Paid</Tag>) },
+    { title: "Min Age", dataIndex: "minAge", width: 90, render: (v) => (v ? `${v}+` : "All ages") },
+    { title: "Capacity", dataIndex: "maxParticipants", width: 90, render: (v) => (v ? `${v} people` : "Unlimited") },
+    { title: "Status", dataIndex: "isActive", width: 120, render: (v) => (v ? <Tag color="green">Active</Tag> : <Tag color="red">Hidden</Tag>) },
     {
-      title: "Hành động", width: 280,
+      title: "Actions", width: 280,
       render: (_, r) => (
         <Space>
-          <Button icon={<TeamOutlined />} size="small" onClick={() => openInterestsModal(r)}>Đăng ký</Button>
-          <Button icon={<EditOutlined />} size="small" onClick={() => openEdit(r)}>Sửa</Button>
-          <Popconfirm title="Xóa chương trình này?" onConfirm={() => handleDelete(r.id)} okText="Xóa" cancelText="Hủy">
-            <Button icon={<DeleteOutlined />} size="small" danger>Xóa</Button>
+          <Button icon={<TeamOutlined />} size="small" onClick={() => openInterestsModal(r)}>Registrations</Button>
+          <Button icon={<EditOutlined />} size="small" onClick={() => openEdit(r)}>Edit</Button>
+          <Popconfirm title="Delete this programme?" onConfirm={() => handleDelete(r.id)} okText="Delete" cancelText="Cancel">
+            <Button icon={<DeleteOutlined />} size="small" danger>Delete</Button>
           </Popconfirm>
         </Space>
       ),
@@ -218,7 +218,7 @@ function ProgrammesPage() {
   const interestColumns = [
     { title: "ID", dataIndex: "id", width: 60 },
     {
-      title: "Người đăng ký",
+      title: "Registrant",
       render: (_, r) => (
         <div>
           <b>{r.username}</b><br />
@@ -226,29 +226,29 @@ function ProgrammesPage() {
         </div>
       )
     },
-    { title: "SĐT", dataIndex: "phoneNumber" },
-    { title: "Lời nhắn", dataIndex: "message", ellipsis: true },
+    { title: "Phone", dataIndex: "phoneNumber" },
+    { title: "Message", dataIndex: "message", ellipsis: true },
     {
-      title: "Ngày ĐK", dataIndex: "createdAt", width: 120,
+      title: "Reg. Date", dataIndex: "createdAt", width: 120,
       render: (val) => dayjs(val).format("DD/MM/YYYY")
     },
     {
-      title: "Trạng thái", dataIndex: "status", width: 120,
+      title: "Status", dataIndex: "status", width: 120,
       render: (val) => {
         const s = STATUS_MAP[val] || STATUS_MAP[0];
         return <Tag color={s.color}>{s.text}</Tag>;
       },
     },
     {
-      title: "Duyệt", width: 150,
+      title: "Review", width: 150,
       render: (_, r) => (
         <Space>
           {r.status === 0 && (
             <>
-              <Popconfirm title="Duyệt?" onConfirm={() => handleUpdateStatus(r.id, 1)}>
+              <Popconfirm title="Approve?" onConfirm={() => handleUpdateStatus(r.id, 1)}>
                 <Button type="primary" size="small" icon={<CheckOutlined />} />
               </Popconfirm>
-              <Popconfirm title="Từ chối?" onConfirm={() => handleUpdateStatus(r.id, 2)}>
+              <Popconfirm title="Reject?" onConfirm={() => handleUpdateStatus(r.id, 2)}>
                 <Button danger size="small" icon={<CloseOutlined />} />
               </Popconfirm>
             </>
@@ -262,91 +262,91 @@ function ProgrammesPage() {
     <main className="admin-main">
       <div className="page-heading">
         <div>
-          <span className="page-kicker">QUẢN LÝ SỰ KIỆN</span>
-          <h1>Chương trình & Sự kiện</h1>
-          <p>Quản lý các hoạt động và danh sách người tham gia</p>
+          <span className="page-kicker">EVENT MANAGEMENT</span>
+          <h1>Programmes & Events</h1>
+          <p>Manage activities and participant lists</p>
         </div>
       </div>
 
       <Space style={{ marginBottom: 16, width: "100%", justifyContent: "space-between", flexWrap: "wrap" }}>
         <Space wrap>
           <Input.Search 
-            placeholder="Tìm theo tiêu đề, địa điểm..." 
+            placeholder="Search by title, location..." 
             allowClear enterButton={<SearchOutlined />} style={{ width: 280 }}
             onChange={(e) => setSearchText(e.target.value)}
           />
           <Select defaultValue="all" style={{ width: 200 }} onChange={(val) => setTypeFilter(val)}>
-            <Select.Option value="all">Tất cả loại</Select.Option>
+            <Select.Option value="all">All Types</Select.Option>
             {PROGRAMME_TYPES.map(type => (
               <Select.Option key={type.value} value={String(type.value)}>{type.label}</Select.Option>
             ))}
           </Select>
         </Space>
         <Space>
-          <Button icon={<ReloadOutlined />} onClick={load}>Tải lại</Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Thêm Chương trình</Button>
+          <Button icon={<ReloadOutlined />} onClick={load}>Reload</Button>
+          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Add Programme</Button>
         </Space>
       </Space>
 
       <Table rowKey="id" loading={loading} columns={columns} dataSource={filteredData} pagination={{ pageSize: 10 }} scroll={{ x: 1000 }} />
 
       <Modal
-        title={editing ? "Sửa Chương trình" : "Thêm Chương trình mới"}
+        title={editing ? "Edit Programme" : "Add New Programme"}
         open={modalOpen} onCancel={() => setModalOpen(false)} onOk={handleSubmit}
-        okText="Lưu" cancelText="Hủy" width={800} destroyOnHidden
+        okText="Save" cancelText="Cancel" width={800} destroyOnHidden
       >
         <Form form={form} layout="vertical">
-          <Form.Item name="title" label="Tiêu đề chương trình" rules={[{ required: true, message: "Nhập tiêu đề" }]}>
+          <Form.Item name="title" label="Programme Title" rules={[{ required: true, message: "Enter title" }]}>
             <Input />
           </Form.Item>
           {!editing && (
-            <Form.Item name="slug" label="Slug" rules={[{ required: true, message: "Nhập slug" }]}>
-              <Input placeholder="VD: le-hoi-den-hung" />
+            <Form.Item name="slug" label="Slug" rules={[{ required: true, message: "Enter slug" }]}>
+              <Input placeholder="e.g., hung-kings-festival" />
             </Form.Item>
           )}
-          <Form.Item name="programmeType" label="Loại chương trình" rules={[{ required: true }]}>
+          <Form.Item name="programmeType" label="Programme Type" rules={[{ required: true }]}>
             <Select options={PROGRAMME_TYPES} />
           </Form.Item>
           <Space style={{ display: 'flex', gap: 16 }}>
-            <Form.Item name="startDate" label="Ngày bắt đầu" rules={[{ required: true }]}>
+            <Form.Item name="startDate" label="Start Date" rules={[{ required: true }]}>
               <DatePicker format="DD/MM/YYYY" />
             </Form.Item>
-            <Form.Item name="endDate" label="Ngày kết thúc">
+            <Form.Item name="endDate" label="End Date">
               <DatePicker format="DD/MM/YYYY" />
             </Form.Item>
           </Space>
-          <Form.Item name="location" label="Địa điểm tổ chức"><Input /></Form.Item>
+          <Form.Item name="location" label="Venue / Location"><Input /></Form.Item>
 
           <Space style={{ display: 'flex', gap: 16, marginBottom: 16 }}>
-            <Form.Item name="minAge" label="Độ tuổi tối thiểu" style={{ marginBottom: 0 }}>
-              <Input type="number" placeholder="VD: 18" style={{ width: 150 }} />
+            <Form.Item name="minAge" label="Minimum Age" style={{ marginBottom: 0 }}>
+              <Input type="number" placeholder="e.g., 18" style={{ width: 150 }} />
             </Form.Item>
-            <Form.Item name="maxParticipants" label="Giới hạn người" style={{ marginBottom: 0 }}>
-              <Input type="number" placeholder="VD: 50" style={{ width: 150 }} />
+            <Form.Item name="maxParticipants" label="Max Participants" style={{ marginBottom: 0 }}>
+              <Input type="number" placeholder="e.g., 50" style={{ width: 150 }} />
             </Form.Item>
-            <Form.Item name="isFree" label="Miễn phí tham gia" valuePropName="checked" style={{ marginBottom: 0 }}>
+            <Form.Item name="isFree" label="Free Admission" valuePropName="checked" style={{ marginBottom: 0 }}>
               <Switch />
             </Form.Item>
           </Space>
 
-          <Form.Item name="shortDescription" label="Mô tả ngắn"><Input.TextArea rows={2} maxLength={500} showCount /></Form.Item>
-          <Form.Item name="fullDescription" label="Mô tả chi tiết" rules={[{ required: true }]}><Input.TextArea rows={5} /></Form.Item>
-          <Form.Item label="Ảnh bìa (Cover Image)">
+          <Form.Item name="shortDescription" label="Short Description"><Input.TextArea rows={2} maxLength={500} showCount /></Form.Item>
+          <Form.Item name="fullDescription" label="Full Description" rules={[{ required: true }]}><Input.TextArea rows={5} /></Form.Item>
+          <Form.Item label="Cover Image">
             <Space>
-              <Form.Item name="coverImageUrl" noStyle><Input placeholder="Nhập URL hoặc tải lên" style={{ width: 400 }} /></Form.Item>
+              <Form.Item name="coverImageUrl" noStyle><Input placeholder="Enter URL or upload" style={{ width: 400 }} /></Form.Item>
               <Upload accept="image/*" showUploadList={false} beforeUpload={handleUploadCover} disabled={uploading}>
-                <Button icon={<UploadOutlined />} loading={uploading}>Tải lên</Button>
+                <Button icon={<UploadOutlined />} loading={uploading}>Upload</Button>
               </Upload>
             </Space>
           </Form.Item>
           {editing && (
-            <Form.Item name="isActive" label="Đang hoạt động" valuePropName="checked"><Switch /></Form.Item>
+            <Form.Item name="isActive" label="Active" valuePropName="checked"><Switch /></Form.Item>
           )}
         </Form>
       </Modal>
 
       <Modal
-        title={`Danh sách đăng ký: ${selectedProgramme?.title || ""}`}
+        title={`Registrations: ${selectedProgramme?.title || ""}`}
         open={interestsModalOpen} onCancel={() => setInterestsModalOpen(false)} footer={null}
         width={900}
       >

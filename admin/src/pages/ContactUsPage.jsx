@@ -12,7 +12,7 @@ function ContactUsPage() {
       const res = await getContactUs();
       if (res) form.setFieldsValue(res);
     } catch (err) {
-      message.error(err.message || "Tải dữ liệu thất bại");
+      message.error(err.message || "Failed to load data");
     }
   }
 
@@ -24,10 +24,10 @@ function ContactUsPage() {
     setLoading(true);
     try {
       await updateContactUs(values);
-      message.success("Đã cập nhật thông tin liên hệ");
+      message.success("Contact information updated");
       load();
     } catch (err) {
-      message.error(err.message || "Lưu thất bại");
+      message.error(err.message || "Failed to save");
     } finally {
       setLoading(false);
     }
@@ -37,37 +37,37 @@ function ContactUsPage() {
     <main className="admin-main">
       <div className="page-heading">
         <div>
-          <span className="page-kicker">QUẢN LÝ NỘI DUNG</span>
-          <h1>Trang Contact Us</h1>
-          <p>Chỉnh sửa thông tin liên hệ hiển thị trên website</p>
+          <span className="page-kicker">CONTENT MANAGEMENT</span>
+          <h1>Contact Us Page</h1>
+          <p>Edit contact information displayed on the website</p>
         </div>
       </div>
 
       <Card style={{ maxWidth: 800 }}>
         <Form form={form} layout="vertical" onFinish={onFinish}>
-          <Form.Item name="address" label="Địa chỉ" rules={[{ required: true, message: "Nhập địa chỉ" }]}>
+          <Form.Item name="address" label="Address" rules={[{ required: true, message: "Enter address" }]}>
             <Input />
           </Form.Item>
 
-          <Form.Item name="email" label="Email" rules={[{ required: true, message: "Nhập email" }, { type: 'email', message: 'Email không hợp lệ' }]}>
+          <Form.Item name="email" label="Email" rules={[{ required: true, message: "Enter email" }, { type: 'email', message: 'Invalid email address' }]}>
             <Input />
           </Form.Item>
 
-          <Form.Item name="phone" label="Số điện thoại">
+          <Form.Item name="phone" label="Phone Number">
             <Input />
           </Form.Item>
 
-          <Form.Item name="mapEmbedUrl" label="Link nhúng Google Maps (Iframe src)">
+          <Form.Item name="mapEmbedUrl" label="Google Maps Embed URL (Iframe src)">
             <Input />
           </Form.Item>
 
-          <Form.Item name="description" label="Mô tả thêm (HTML cho phép)">
+          <Form.Item name="description" label="Additional Description (HTML allowed)">
             <Input.TextArea rows={4} />
           </Form.Item>
 
           <Form.Item>
             <Button type="primary" htmlType="submit" icon={<SaveOutlined />} loading={loading}>
-              Lưu thay đổi
+              Save Changes
             </Button>
           </Form.Item>
         </Form>

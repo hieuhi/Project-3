@@ -22,6 +22,6 @@ public class EmailInvitationsController : ControllerBase
         var res = await _service.SendInviteAsync(userId, req, ct);
         if (!res.Success) return BadRequest(new { message = res.Error });
         
-        return Ok(new { message = "Đã gửi email mời thành công!" });
+        return Ok(new { message = "Invitation email sent successfully!" });
     }
 }

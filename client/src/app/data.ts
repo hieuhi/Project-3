@@ -198,7 +198,7 @@ export const sites: HeritageSite[] = [
 ];
 
 export const categories = ['All', 'Forts', 'Palaces', 'Monuments', 'Museums', 'Temples'];
-export const regions = ['All', 'Việt Nam'];
+export const regions = ['All', 'Vietnam'];
 
 export const programmes: Programme[] = [
   {

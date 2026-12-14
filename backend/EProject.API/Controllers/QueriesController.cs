@@ -32,7 +32,7 @@ public class QueriesController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize] // Cho phép mọi user đã đăng nhập gửi câu hỏi
+    [Authorize] // Allow any authenticated user to submit a query
     public async Task<IActionResult> Create([FromBody] CreateQueryRequest req, CancellationToken ct)
     {
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
