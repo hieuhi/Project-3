@@ -21,6 +21,7 @@ import { getAuthUser, logout } from "./services/authService";
 
 function App() {
   const [authUser, setAuthUser] = useState(() => getAuthUser());
+  const [menuOpen, setMenuOpen] = useState(false);
   const [page, setPage] = useState(() =>
     getAuthUser() ? "dashboard" : "login"
   );
@@ -55,10 +56,21 @@ function App() {
 
   return (
     <div className="admin-app">
-      <Header authUser={authUser} onLogout={handleLogout} />
+      <Header
+        authUser={authUser}
+        onLogout={handleLogout}
+        onToggleMenu={() => setMenuOpen((prev) => !prev)}
+      />
 
       <div className="admin-body">
-        <Sidebar currentPage={page} onNavigate={setPage} />
+        <Sidebar
+          currentPage={page}
+          isOpen={menuOpen}
+          onNavigate={(nextPage) => {
+            setPage(nextPage);
+            setMenuOpen(false);
+          }}
+        />
 
         {page === "dashboard" && (
           <Dashboard authUser={authUser} onUnauthorized={handleUnauthorized} />

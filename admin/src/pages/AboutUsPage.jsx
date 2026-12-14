@@ -94,7 +94,7 @@ function AboutUsPage() {
         <Button icon={<ReloadOutlined />} onClick={load}>Reload</Button>
       </Space>
 
-      <Table rowKey="id" loading={loading} columns={columns} dataSource={data} pagination={false} />
+      <Table rowKey="id" loading={loading} columns={columns} dataSource={data} pagination={false} scroll={{ x: "max-content" }} />
 
       <Modal
         title={`Edit: ${editing?.title}`}

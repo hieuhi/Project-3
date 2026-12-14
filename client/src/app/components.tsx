@@ -161,12 +161,6 @@ export function Layout() {
                   </Link>
                 </>
               )}
-              <button
-                  onClick={() => setLang(lang === 'en' ? 'vi' : 'en')}
-                  className="border border-white/40 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.16em] transition hover:border-[#e8bd76] hover:text-[#e8bd76]"
-              >
-                {lang === 'en' ? 'VI' : 'EN'}
-              </button>
             </div>
 
             <button
@@ -180,7 +174,7 @@ export function Layout() {
           </div>
 
           {menuOpen && (
-              <nav className="border-t border-white/20 bg-[#261d19]/98 px-5 py-5 xl:hidden">
+              <nav className="border-t border-white/20 bg-[#261d19] px-5 py-5 xl:hidden">
                 {nav.map(([label, to]) => (
                     <NavLink
                         key={to}

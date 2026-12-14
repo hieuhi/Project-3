@@ -1,10 +1,19 @@
 function Header({
   authUser,
   onLogout,
+  onToggleMenu,
 }) {
   return (
     <header className="admin-header">
       <div className="admin-brand">
+        <button
+          type="button"
+          className="mobile-menu-button"
+          onClick={onToggleMenu}
+          aria-label="Toggle menu"
+        >
+          ☰
+        </button>
         <div className="brand-mark">EP</div>
 
         <div>

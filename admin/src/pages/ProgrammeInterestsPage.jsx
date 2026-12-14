@@ -108,7 +108,7 @@ function ProgrammeInterestsPage() {
         <Button icon={<ReloadOutlined />} onClick={load}>Reload</Button>
       </Space>
 
-      <Table rowKey="id" loading={loading} columns={columns} dataSource={data} pagination={{ pageSize: 10 }} />
+      <Table rowKey="id" loading={loading} columns={columns} dataSource={data} pagination={{ pageSize: 10 }} scroll={{ x: "max-content" }} />
     </main>
   );
 }

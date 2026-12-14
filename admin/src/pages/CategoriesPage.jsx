@@ -125,7 +125,7 @@ function CategoriesPage() {
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Add Category</Button>
       </Space>
 
-      <Table rowKey="id" loading={loading} columns={columns} dataSource={data} pagination={false} />
+      <Table rowKey="id" loading={loading} columns={columns} dataSource={data} pagination={false} scroll={{ x: "max-content" }} />
 
       <Modal
         title={editing ? "Edit Category" : "Add Category"}

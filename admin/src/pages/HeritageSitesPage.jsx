@@ -237,7 +237,7 @@ function HeritageSitesPage() {
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Add Heritage Site</Button>
       </Space>
 
-      <Table rowKey="id" loading={loading} columns={columns} dataSource={data} pagination={{ current: page, pageSize: pageSize, total: total, showSizeChanger: true, onChange: (p, ps) => { setPage(p); setPageSize(ps); } }} />
+      <Table rowKey="id" loading={loading} columns={columns} dataSource={data} scroll={{ x: "max-content" }} pagination={{ current: page, pageSize: pageSize, total: total, showSizeChanger: true, onChange: (p, ps) => { setPage(p); setPageSize(ps); } }} />
 
       {/* Add/Edit Site Modal */}
       <Modal title={editing ? "Edit Heritage Site" : "Add Heritage Site"} open={modalOpen} onCancel={() => setModalOpen(false)} onOk={handleSubmit} okText="Save" cancelText="Cancel" width={800} destroyOnHidden>

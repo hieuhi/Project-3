@@ -1,6 +1,6 @@
-﻿function Sidebar({ currentPage, onNavigate }) {
+﻿function Sidebar({ currentPage, onNavigate, isOpen }) {
   return (
-    <aside className="admin-sidebar">
+    <aside className={`admin-sidebar${isOpen ? " open" : ""}`}>
       <div className="sidebar-heading">ADMIN MENU</div>
 
       <nav className="sidebar-nav">

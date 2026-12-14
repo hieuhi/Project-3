@@ -60,7 +60,7 @@ function Dashboard({ authUser, onUnauthorized }) {
           setStats({
             sites: getCount(sitesRes),
             members: getCount(membersRes),
-            queries: queryList.filter((q) => q.status === "Pending" || !q.response).length,
+            queries: queryList.filter((q) => q.status === 0 || q.status === "Pending").length,
             programmes: getCount(programmesRes),
           });
 
@@ -91,7 +91,7 @@ function Dashboard({ authUser, onUnauthorized }) {
 
   const queryColumns = [
     { title: "Subject", dataIndex: "subject", key: "subject", ellipsis: true },
-    { title: "Sender", dataIndex: ["user", "username"], key: "user", render: (text) => text || "Guest" },
+    { title: "Sender", key: "user", render: (_, record) => record.username || record.user?.username || record.email || "Guest" },
     {
       title: "Status",
       dataIndex: "status",

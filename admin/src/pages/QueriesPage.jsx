@@ -26,6 +26,7 @@ function QueriesPage() {
   // State for Search and Filter
   const [searchText, setSearchText] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [topicFilter, setTopicFilter] = useState("all");
 
   async function load() {
     setLoading(true);
@@ -54,6 +55,7 @@ function QueriesPage() {
     return data.filter((item) => {
       // 1. Filter by status (cast to string to match Select value)
       if (statusFilter !== "all" && String(item.status) !== statusFilter) return false;
+      if (topicFilter !== "all" && item.subject !== topicFilter) return false;
 
       // 2. Search by keyword (Sender, Email, Subject)
       if (searchText) {
@@ -98,7 +100,7 @@ function QueriesPage() {
           </div>
       )
     },
-    { title: "Subject", dataIndex: "subject" },
+    { title: "Topic", dataIndex: "subject" },
     {
       title: "Sent Date",
       dataIndex: "createdAt",
@@ -145,12 +147,24 @@ function QueriesPage() {
         <Space style={{ marginBottom: 16, width: "100%", justifyContent: "space-between", flexWrap: "wrap" }}>
           <Space wrap>
             <Input.Search
-                placeholder="Search by subject, sender, email..."
+                placeholder="Search by topic, sender, email..."
                 allowClear
                 enterButton={<SearchOutlined />}
                 style={{ width: 300 }}
                 onChange={(e) => setSearchText(e.target.value)}
             />
+            <Select
+                defaultValue="all"
+                style={{ width: 220 }}
+                onChange={(val) => setTopicFilter(val)}
+            >
+              <Select.Option value="all">All Topics</Select.Option>
+              <Select.Option value="Heritage Site Information">Heritage Site Information</Select.Option>
+              <Select.Option value="Historical & Architectural Details">Historical &amp; Architectural Details</Select.Option>
+              <Select.Option value="Upcoming Events & Programmes">Upcoming Events &amp; Programmes</Select.Option>
+              <Select.Option value="Event Registration & Eligibility">Event Registration &amp; Eligibility</Select.Option>
+              <Select.Option value="Visiting & Accessibility">Visiting &amp; Accessibility</Select.Option>
+            </Select>
             <Select
                 defaultValue="all"
                 style={{ width: 160 }}
@@ -167,7 +181,7 @@ function QueriesPage() {
           <Button icon={<ReloadOutlined />} onClick={load}>Reload</Button>
         </Space>
 
-        <Table rowKey="id" loading={loading} columns={columns} dataSource={filteredData} pagination={{ pageSize: 10 }} />
+        <Table rowKey="id" loading={loading} columns={columns} dataSource={filteredData} pagination={{ pageSize: 10 }} scroll={{ x: "max-content" }} />
 
         <Modal
             title="Details & Reply"

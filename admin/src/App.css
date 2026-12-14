@@ -25,6 +25,20 @@
   gap: 12px;
 }
 
+.mobile-menu-button {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #d9d9d9;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1f2937;
+  font-size: 18px;
+  cursor: pointer;
+}
+
 .brand-mark,
 .login-icon {
   width: 40px;
@@ -500,6 +514,21 @@
 
   .admin-sidebar {
     display: none;
+  }
+
+  .admin-sidebar.open {
+    display: flex;
+    position: fixed;
+    top: 68px;
+    left: 0;
+    bottom: 52px;
+    width: 240px;
+    z-index: 1000;
+    box-shadow: 4px 0 20px rgba(0, 0, 0, 0.25);
+  }
+
+  .mobile-menu-button {
+    display: inline-flex;
   }
 
   .admin-main {

@@ -98,7 +98,7 @@ export function Home() {
           <label className="border-b border-[#ded4c4] px-7 py-5 md:border-b-0">
             <span className="field-label text-[#9b3c2d]">{t('regionLabel')}</span>
             <select value={region} onChange={(e) => setRegion(e.target.value)} className="w-full bg-transparent py-1 font-serif text-xl outline-none">
-              {regions.map((item) => <option key={item} value={item}>{item === 'All' ? 'All' : 'Vietnam'}</option>)}
+              {regions.map((item) => <option key={item} value={item}>{item}</option>)}
             </select>
           </label>
           <button className="flex min-h-20 items-center justify-center gap-3 bg-[#9b3c2d] px-10 text-xs font-bold uppercase tracking-[0.2em] text-white transition hover:bg-[#7d3024]"><Icon name="search" /> {t('searchBtn')}</button>
@@ -145,7 +145,7 @@ export function Home() {
           <div className="mx-auto max-w-[1440px]">
             <SectionTitle eyebrow={t('fieldNotes')} title={t('fromArchive')} />
             <div className="mt-10 grid auto-rows-[220px] gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {galleryImages.slice(0, 4).map((img, i) => (
+              {galleryImages.slice(0, 6).map((img, i) => (
                   <Link to="/gallery" key={img.src} className={`overflow-hidden ${i === 0 ? 'sm:row-span-2' : ''} ${i === 2 ? 'lg:col-span-2' : ''}`}>
                     <img src={img.src} onError={(e:any) => { e.target.onerror = null; e.target.src = "https://placehold.co/600x400?text=No+Image"; }} alt={img.title} className="h-full w-full object-cover transition duration-700 hover:scale-105" />
                   </Link>
@@ -180,7 +180,7 @@ function SiteFilters({ category, region, onCategory, onRegion, sort, onSort }: a
         </label>
         <label><span className="field-label">{t('filterRegion')}</span>
           <select className="field-control" value={region} onChange={(e) => onRegion(e.target.value)}>
-            {regions.map((item) => <option key={item} value={item}>{item === 'All' ? 'All' : 'Vietnam'}</option>)}
+            {regions.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
         </label>
         {onSort && (
@@ -450,7 +450,7 @@ export function ExplorePage() {
             <label className="flex min-h-20 items-center gap-4 px-6">
               <Icon name="search" className="h-6 w-6 text-[#9b3c2d]" />
               <span className="sr-only">Search</span>
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search One Pillar Pagoda, Hanoi..." className="w-full bg-transparent text-base outline-none placeholder:text-[#9b9187]" />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search heritage sites..." className="w-full bg-transparent text-base outline-none placeholder:text-[#9b9187]" />
             </label>
             <button className="bg-[#9b3c2d] px-9 py-5 text-xs font-bold uppercase tracking-[0.18em] text-white">Search</button>
           </form>
@@ -612,19 +612,50 @@ export function GalleryPage() {
 }
 
 export function AboutPage() {
+  const [sections, setSections] = useState<Array<{ id: number; key?: string; title: string; bodyHtml?: string; content?: string }>>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    apiRequest('/api/about-us')
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          setSections(data);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
   return (
       <main>
         <PageHero eyebrow="About us" title="About HeritageTrail" intro="A platform connecting communities with millennia of cultural and historical heritage." />
         <section className="page-section">
-          <div className="mx-auto max-w-3xl space-y-12">
-            <div>
-              <h2 className="font-serif text-3xl mb-4">Our Mission</h2>
-              <p className="text-base leading-8 text-[#5f554c]">HeritageTrail was created to preserve and share Vietnam's unique cultural heritage. We believe every stone and every pagoda roof holds heroic historical stories and valuable lessons.</p>
-            </div>
-            <div>
-              <h2 className="font-serif text-3xl mb-4">Our Vision</h2>
-              <p className="text-base leading-8 text-[#5f554c]">To become a leading digital platform for heritage discovery in Vietnam, where communities can learn, experience, and work together to safeguard enduring cultural traditions.</p>
-            </div>
+          <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-3">
+            {loading ? (
+              <p className="text-base text-[#5f554c]">Loading...</p>
+            ) : sections.length > 0 ? (
+              sections.map((sec) => (
+                <div key={sec.id || sec.title}>
+                  <h2 className="font-serif text-3xl mb-4">{sec.title}</h2>
+                  {sec.bodyHtml ? (
+                    <div className="prose max-w-none text-base leading-8 text-[#5f554c]" dangerouslySetInnerHTML={{ __html: sec.bodyHtml }} />
+                  ) : (
+                    <p className="whitespace-pre-line text-base leading-8 text-[#5f554c]">{sec.content}</p>
+                  )}
+                </div>
+              ))
+            ) : (
+              <>
+                <div>
+                  <h2 className="font-serif text-3xl mb-4">Our Mission</h2>
+                  <p className="text-base leading-8 text-[#5f554c]">HeritageTrail was created to preserve and share Vietnam's unique cultural heritage. We believe every stone and every pagoda roof holds heroic historical stories and valuable lessons.</p>
+                </div>
+                <div>
+                  <h2 className="font-serif text-3xl mb-4">Our Vision</h2>
+                  <p className="text-base leading-8 text-[#5f554c]">To become a leading digital platform for heritage discovery in Vietnam, where communities can learn, experience, and work together to safeguard enduring cultural traditions.</p>
+                </div>
+              </>
+            )}
           </div>
         </section>
       </main>
@@ -634,7 +665,13 @@ export function AboutPage() {
 export function ContactPage() {
   const [state, setState] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
+  const [messageLen, setMessageLen] = useState(0);
+  const [contactInfo, setContactInfo] = useState<{ address?: string; email?: string; phone?: string; mapEmbedUrl?: string; description?: string } | null>(null);
   const { t } = useLanguage();
+
+  useEffect(() => {
+    apiRequest('/api/contact-us').then((data) => setContactInfo(data)).catch(() => {});
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -649,23 +686,75 @@ export function ContactPage() {
 
   return (
       <main>
-        <PageHero eyebrow={t('navContact')} title="Contact Us" intro="Send us your questions or support requests, and we will respond as soon as possible." />
-        <section className="mx-auto max-w-4xl px-5 py-20 sm:px-8 lg:py-28">
-          <div className="bg-[#fffdf8] p-7 shadow-[0_18px_55px_rgba(53,40,29,.1)] sm:p-10">
-            {state === 'success' ? (
-                <div className="border border-[#527057] bg-[#e6eee5] p-6 text-center text-[#29452d]" role="status">
-                  <strong className="block text-lg mb-2">Sent successfully!</strong>
-                  <span>Thank you for reaching out. We will respond shortly.</span>
-                  <button className="secondary-button mt-6" onClick={() => setState('idle')}>Send another question</button>
+        <PageHero eyebrow={t('navContact')} title="Contact Us" intro={contactInfo?.description || "Send us your questions or support requests, and we will respond as soon as possible."} />
+        <section className="page-section">
+          <div className="grid gap-10 lg:grid-cols-[1fr_1.2fr]">
+            <div className="space-y-6 bg-[#fffdf8] p-7 shadow-[0_18px_55px_rgba(53,40,29,.1)] sm:p-10">
+              <p className="eyebrow text-[#a3412f]">Get in touch</p>
+              <h2 className="font-serif text-3xl">Contact Information</h2>
+              <div className="space-y-4 text-sm text-[#4a3f35]">
+                <div>
+                  <span className="field-label">Address</span>
+                  <p className="mt-1">{contactInfo?.address || 'Hanoi, Vietnam'}</p>
                 </div>
-            ) : (
-                <form onSubmit={submit} className="space-y-5">
-                  {state === 'error' && <div role="alert" className="border border-[#a3412f] bg-[#f5e4df] p-4 text-sm text-[#7d3024]">{errorMsg}</div>}
-                  <label className="block"><span className="field-label">Subject</span><input className="field-control" name="subject" required minLength={3} placeholder="e.g., Question about One Pillar Pagoda history" /></label>
-                  <label className="block"><span className="field-label">Message</span><textarea className="field-control min-h-[150px]" name="message" required minLength={10} placeholder="Enter your question..." /></label>
-                  <button className="primary-button w-full justify-center" disabled={state === 'submitting'}>{state === 'submitting' ? 'Sending...' : 'Send question'} <Icon name="arrow" /></button>
-                </form>
-            )}
+                <div>
+                  <span className="field-label">Email</span>
+                  <p className="mt-1">{contactInfo?.email || 'contact@heritagetrail.org'}</p>
+                </div>
+                <div>
+                  <span className="field-label">Phone</span>
+                  <p className="mt-1">{contactInfo?.phone || 'N/A'}</p>
+                </div>
+              </div>
+              {contactInfo?.mapEmbedUrl && (() => {
+                const raw = contactInfo.mapEmbedUrl.trim();
+                const iframeMatch = raw.match(/src=["']([^"']+)["']/i);
+                let mapSrc = iframeMatch ? iframeMatch[1] : raw;
+                if (!mapSrc.includes('/maps/embed') && !mapSrc.includes('output=embed')) {
+                  mapSrc = `https://maps.google.com/maps?q=${encodeURIComponent(contactInfo.address || 'Hanoi, Vietnam')}&output=embed`;
+                }
+                return (
+                  <div className="overflow-hidden border border-[#ded4c4]">
+                    <iframe src={mapSrc} title="Location Map" className="h-56 w-full border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+                  </div>
+                );
+              })()}
+            </div>
+
+            <div className="bg-[#fffdf8] p-7 shadow-[0_18px_55px_rgba(53,40,29,.1)] sm:p-10">
+              <p className="eyebrow text-[#a3412f]">Support</p>
+              <h2 className="mb-6 font-serif text-3xl">Send a Question</h2>
+              {state === 'success' ? (
+                  <div className="border border-[#527057] bg-[#e6eee5] p-6 text-center text-[#29452d]" role="status">
+                    <strong className="block text-lg mb-2">Sent successfully!</strong>
+                    <span>Thank you for reaching out. We will respond shortly.</span>
+                    <button className="secondary-button mt-6" onClick={() => setState('idle')}>Send another question</button>
+                  </div>
+              ) : (
+                  <form onSubmit={submit} className="space-y-5">
+                    {state === 'error' && <div role="alert" className="border border-[#a3412f] bg-[#f5e4df] p-4 text-sm text-[#7d3024]">{errorMsg}</div>}
+                    <label className="block">
+                      <span className="field-label">Topic</span>
+                      <select className="field-control" name="subject" required defaultValue="">
+                        <option value="" disabled>Select a topic...</option>
+                        <option value="Heritage Site Information">Heritage Site Information</option>
+                        <option value="Historical & Architectural Details">Historical &amp; Architectural Details</option>
+                        <option value="Upcoming Events & Programmes">Upcoming Events &amp; Programmes</option>
+                        <option value="Event Registration & Eligibility">Event Registration &amp; Eligibility</option>
+                        <option value="Visiting & Accessibility">Visiting &amp; Accessibility</option>
+                      </select>
+                    </label>
+                    <label className="block">
+                      <div className="flex items-center justify-between">
+                        <span className="field-label">Message</span>
+                        <span className="text-xs text-[#7d7166]">{messageLen}/500</span>
+                      </div>
+                      <textarea className="field-control min-h-[150px]" name="message" required minLength={10} maxLength={500} onChange={(e) => setMessageLen(e.target.value.length)} placeholder="Enter your question about heritage sites or events (10–500 characters)..." />
+                    </label>
+                    <button className="primary-button w-full justify-center" disabled={state === 'submitting'}>{state === 'submitting' ? 'Sending...' : 'Send question'} <Icon name="arrow" /></button>
+                  </form>
+              )}
+            </div>
           </div>
         </section>
       </main>

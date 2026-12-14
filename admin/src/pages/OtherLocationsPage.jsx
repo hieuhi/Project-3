@@ -187,7 +187,7 @@ function OtherLocationsPage() {
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Add Location</Button>
       </Space>
 
-      <Table rowKey="id" loading={loading} columns={columns} dataSource={data} pagination={{ pageSize: 10 }} />
+      <Table rowKey="id" loading={loading} columns={columns} dataSource={data} pagination={{ pageSize: 10 }} scroll={{ x: "max-content" }} />
 
       {/* Add/Edit Modal */}
       <Modal 
