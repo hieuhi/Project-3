@@ -262,6 +262,11 @@ export function HeritageDetailPage() {
   const [inviteStatus, setInviteStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [inviteError, setInviteError] = useState('');
 
+  const [askOpen, setAskOpen] = useState(false);
+  const [askMessage, setAskMessage] = useState('');
+  const [askStatus, setAskStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
+  const [askError, setAskError] = useState('');
+
   useEffect(() => {
     setLoading(true);
     apiRequest(`/api/heritage-sites/${slug}`).then((res: any) => {
@@ -315,12 +320,14 @@ export function HeritageDetailPage() {
         <PageHero eyebrow={`${site.category} · ${site.era}`} title={site.name} intro={site.description} image={site.image} />
         <section className="page-section">
           <div className="grid gap-12 lg:grid-cols-[1fr_320px]">
-            <div className="space-y-12">
+            <div className="space-y-8">
               {[[t('detailHistory'), site.history], [t('detailArchitecture'), site.architecture], [t('detailSignificance'), site.significance]].map(([title, copy]) => (
-                  <article key={title} className="border-b border-[#cfc2ae] pb-10">
-                    <p className="eyebrow text-[#a3412f]">{t('detailDiscover')}</p>
-                    <h2 className="mt-3 font-serif text-3xl">{title}</h2>
-                    <div className="mt-5 max-w-3xl text-base leading-8 text-[#5f554c]" dangerouslySetInnerHTML={{ __html: copy || '' }} />
+                  <article key={title} className="border-b border-[#e2d8c8] pb-8 last:border-b-0">
+                    <div className="border-l-4 border-[#9b3c2d] pl-5">
+                      <p className="eyebrow text-[#a3412f]">{t('detailDiscover')}</p>
+                      <h2 className="mt-1 font-serif text-3xl text-[#241b15]">{title}</h2>
+                    </div>
+                    <div className="mt-4 max-w-3xl pl-6 text-base leading-8 text-[#2f2720]" dangerouslySetInnerHTML={{ __html: copy || '' }} />
                   </article>
               ))}
             </div>
@@ -331,7 +338,7 @@ export function HeritageDetailPage() {
                 <div><dt className="font-semibold">{t('detailBestTime')}</dt><dd className="mt-1 text-[#6f655b]">Oct - Mar · Morning</dd></div>
                 <div><dt className="font-semibold">{t('detailAccessibility')}</dt><dd className="mt-1 text-[#6f655b]">{t('detailAccessibilityDesc')}</dd></div>
               </dl>
-              <Link to="/contact" className="primary-button mt-7 w-full justify-center">{t('detailAsk')} <Icon name="arrow" /></Link>
+              <button type="button" onClick={() => { setAskStatus('idle'); setAskError(''); setAskOpen(true); }} className="primary-button mt-7 w-full justify-center">{t('detailAsk')} <Icon name="arrow" /></button>
               <button onClick={() => setInviteOpen(true)} className="secondary-button mt-3 w-full justify-center">{t('detailInvite')} <Icon name="mail" /></button>
             </aside>
           </div>
@@ -361,6 +368,72 @@ export function HeritageDetailPage() {
           </div>
         </section>
         
+        {/* Quick Ask a Question Modal */}
+        <Modal open={askOpen} title="Ask a question" onClose={() => setAskOpen(false)}>
+          <div className="p-8">
+            <p className="eyebrow text-[#a3412f]">Heritage Inquiry</p>
+            <h2 className="mt-1 font-serif text-2xl mb-4">Ask about {site.name}</h2>
+
+            {askStatus === 'success' ? (
+              <div className="border border-[#527057] bg-[#e6eee5] p-6 text-center text-[#29452d]">
+                <strong className="block text-lg mb-2">Sent successfully!</strong>
+                <span>Thank you for your question about {site.name}. We will respond shortly.</span>
+                <button className="primary-button mt-6 w-full justify-center" onClick={() => setAskOpen(false)}>Close</button>
+              </div>
+            ) : (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!isAuthenticated()) {
+                    setAskError('Please sign in to submit a question.');
+                    setAskStatus('error');
+                    return;
+                  }
+                  setAskStatus('submitting');
+                  setAskError('');
+                  try {
+                    await apiRequest('/api/queries', {
+                      method: 'POST',
+                      body: JSON.stringify({
+                        subject: 'Heritage Site Information',
+                        message: `[${site.name}] ${askMessage.trim()}`,
+                      }),
+                    });
+                    setAskStatus('success');
+                    setAskMessage('');
+                  } catch (err: any) {
+                    setAskError(err.message || 'Submission failed.');
+                    setAskStatus('error');
+                  }
+                }}
+                className="space-y-4"
+              >
+                {askStatus === 'error' && (
+                  <div className="border border-[#a3412f] bg-[#f5e4df] p-3 text-sm text-[#7d3024]">{askError}</div>
+                )}
+                <label className="block">
+                  <div className="flex items-center justify-between">
+                    <span className="field-label">Your question</span>
+                    <span className="text-xs text-[#7d7166]">{askMessage.length}/500</span>
+                  </div>
+                  <textarea
+                    className="field-control min-h-[130px]"
+                    required
+                    minLength={10}
+                    maxLength={500}
+                    value={askMessage}
+                    onChange={(e) => setAskMessage(e.target.value)}
+                    placeholder={`Ask something about ${site.name} (10–500 characters)...`}
+                  />
+                </label>
+                <button type="submit" disabled={askStatus === 'submitting'} className="primary-button w-full justify-center">
+                  {askStatus === 'submitting' ? 'Sending...' : 'Send question'} <Icon name="arrow" />
+                </button>
+              </form>
+            )}
+          </div>
+        </Modal>
+
         {/* Invite Friends Modal */}
         <Modal open={inviteOpen} title="Invite friends" onClose={() => setInviteOpen(false)}>
           <div className="p-8">

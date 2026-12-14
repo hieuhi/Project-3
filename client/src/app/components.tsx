@@ -217,36 +217,21 @@ export function Layout() {
 export function Footer() {
   const { t } = useLanguage();
   return (
-      <footer className="bg-[#211c19] px-5 py-14 text-white/60 sm:px-8 lg:px-12">
-        <div className="mx-auto grid max-w-[1440px] gap-10 border-b border-white/10 pb-12 md:grid-cols-[1.5fr_1fr_1fr]">
-          <div>
-            <p className="font-serif text-2xl text-white">HeritageTrail</p>
-            <p className="mt-4 max-w-sm text-sm leading-6">
-              {t('footerDesc')}
-            </p>
+      <footer className="bg-[#211c19] px-5 py-4 text-white/60 sm:px-8 lg:px-12">
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-3 text-xs md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-serif text-base text-white">HeritageTrail</span>
+            <span className="text-[10px] uppercase tracking-[0.14em] text-white/40">© 2026 HeritageTrail Foundation</span>
           </div>
-          <div>
-            <p className="eyebrow text-[#e8bd76]">{t('navExplore')}</p>
-            <div className="mt-5 grid gap-3 text-sm">
-              <Link to="/heritage-sites">{t('navSites')}</Link>
-              <Link to="/events">{t('navEvents')}</Link>
-              <Link to="/gallery">{t('navGallery')}</Link>
-              <Link to="/about">{t('navAbout')}</Link>
-            </div>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <Link to="/heritage-sites" className="hover:text-white">{t('navSites')}</Link>
+            <Link to="/events" className="hover:text-white">{t('navEvents')}</Link>
+            <Link to="/gallery" className="hover:text-white">{t('navGallery')}</Link>
+            <Link to="/about" className="hover:text-white">{t('navAbout')}</Link>
           </div>
-          <div>
-            <p className="eyebrow text-[#e8bd76]">{t('footerVisit')}</p>
-            <p className="mt-5 text-sm leading-6">
-              HeritageTrail Foundation
-              <br />
-              {t('footerAddress')}
-              <br />
-              hello@heritagetrail.org
-            </p>
+          <div className="text-white/50">
+            {t('footerAddress')} · hello@heritagetrail.org
           </div>
-        </div>
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-3 pt-7 text-[10px] uppercase tracking-[0.16em] sm:flex-row sm:justify-between">
-          <p>© 2026 HeritageTrail Foundation</p>
         </div>
       </footer>
   );
@@ -271,7 +256,7 @@ export function PageHero({
               <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(30,22,18,.96),rgba(30,22,18,.6),rgba(30,22,18,.3))]" />
             </>
         )}
-        <div className="relative mx-auto max-w-[1440px] px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
+        <div className="relative mx-auto max-w-[1440px] px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
           <p className="eyebrow text-[#e8bd76]">{eyebrow}</p>
           <h1 className="mt-5 max-w-4xl font-serif text-5xl leading-[1.02] sm:text-6xl">{title}</h1>
           <p className="mt-6 max-w-2xl text-base leading-7 text-white/70">{intro}</p>
@@ -309,7 +294,7 @@ export function SiteCard({ site, featured = false }: { site: HeritageSite; featu
   const displayCategory = catMap[site.category] || site.category;
 
   return (
-      <article className={featured ? 'lg:col-span-2' : ''}>
+      <article className={`bg-[#fdfcf9] p-5 shadow-[0_6px_24px_rgba(53,40,29,0.05)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_12px_32px_rgba(53,40,29,0.09)] ${featured ? 'lg:col-span-2' : ''}`}>
         <Link to={`/heritage-sites/${site.slug}`} className="group block">
           <div
               className={`overflow-hidden bg-[#d8cbb9] ${featured ? 'h-[430px]' : 'h-[330px]'}`}
