@@ -1,3 +1,5 @@
+import '../services/api_service.dart';
+
 class HeritageSite {
   final int id;
   final String name;
@@ -18,19 +20,14 @@ class HeritageSite {
   });
 
   factory HeritageSite.fromJson(Map<String, dynamic> json) {
-    String imgUrl = '';
-    if (json['primaryImageUrl'] != null && json['primaryImageUrl'].toString().isNotEmpty) {
-      imgUrl = 'http://10.0.2.2:5186${json['primaryImageUrl']}';
-    }
-
     return HeritageSite(
-      id: json['id'],
-      name: json['name'],
-      slug: json['slug'],
-      location: json['location'] ?? '',
-      description: json['shortDescription'] ?? '',
-      imageUrl: imgUrl,
-      categoryName: json['categoryName'] ?? '',
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      name: (json['name'] ?? '').toString(),
+      slug: (json['slug'] ?? '').toString(),
+      location: (json['location'] ?? '').toString(),
+      description: (json['shortDescription'] ?? '').toString(),
+      imageUrl: ApiService.resolveImageUrl(json['primaryImageUrl']?.toString()),
+      categoryName: (json['categoryName'] ?? '').toString(),
     );
   }
 }
