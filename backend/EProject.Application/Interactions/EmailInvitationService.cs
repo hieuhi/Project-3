@@ -1,6 +1,8 @@
 using EProject.Application.Abstractions.Email;
 using EProject.Application.Abstractions.Interactions;
 using EProject.Domain.Entities;
+using System.Net;
+using System.Net.Mail;
 
 namespace EProject.Application.Interactions;
 
@@ -17,14 +19,26 @@ public sealed class EmailInvitationService
 
     public async Task<(bool Success, string? Error)> SendInviteAsync(int userId, CreateEmailInvitationRequest? req, CancellationToken ct = default)
     {
-        if (req is null || string.IsNullOrWhiteSpace(req.RecipientEmail)) 
+        if (req is null || string.IsNullOrWhiteSpace(req.RecipientEmail))
             return (false, "Recipient email is required.");
+
+        var recipientEmail = req.RecipientEmail.Trim();
+        try
+        {
+            var parsed = new MailAddress(recipientEmail);
+            if (!string.Equals(parsed.Address, recipientEmail, StringComparison.OrdinalIgnoreCase))
+                return (false, "Invalid recipient email format.");
+        }
+        catch
+        {
+            return (false, "Invalid recipient email format.");
+        }
 
         var invitation = new EmailInvitation
         {
             HeritageSiteId = req.HeritageSiteId,
             SenderUserId = userId,
-            RecipientEmail = req.RecipientEmail.Trim(),
+            RecipientEmail = recipientEmail,
             RecipientName = req.RecipientName?.Trim(),
             PersonalMessage = req.PersonalMessage?.Trim(),
             SentAt = DateTime.UtcNow,
@@ -33,13 +47,16 @@ public sealed class EmailInvitationService
 
         try
         {
+            var safeName = WebUtility.HtmlEncode(invitation.RecipientName ?? "friend");
+            var safeMessage = WebUtility.HtmlEncode(invitation.PersonalMessage ?? "Come explore it with me!");
+
             var subject = "Invitation to explore heritage from HeritageTrail";
-            var body = $"<p>Hello {req.RecipientName ?? "friend"},</p>" +
+            var body = $"<p>Hello {safeName},</p>" +
                        $"<p>I just discovered a wonderful place on HeritageTrail and thought you would like it!</p>" +
-                       $"<p>Message: {req.PersonalMessage ?? "Come explore it with me!"}</p>" +
+                       $"<p>Message: {safeMessage}</p>" +
                        $"<p>Best regards,<br/>A friend.</p>";
 
-            await _emailService.SendAsync(req.RecipientEmail.Trim(), subject, body, true, ct);
+            await _emailService.SendAsync(recipientEmail, subject, body, true, ct);
             invitation.SentSuccessfully = true;
         }
         catch (Exception ex)

@@ -9,7 +9,7 @@ import {
 import type { HeritageSite, Programme } from './data';
 import { submitClientPrototype, type ClientFormKind } from './services';
 import { useLanguage } from './LanguageContext';
-import { getCurrentUser, logout } from './auth';
+import { getCurrentUser, initAuth, logout, subscribeAuth, type AuthUser } from './auth';
 
 export type IconName =
     | 'alert'
@@ -84,9 +84,16 @@ export function Icon({ name, className = 'h-5 w-5' }: { name: IconName; classNam
 
 export function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(() => getCurrentUser());
   const { pathname } = useLocation();
   const isHome = pathname === '/';
   const { t, lang, setLang } = useLanguage();
+
+  useEffect(() => {
+    const unsub = subscribeAuth(setUser);
+    initAuth();
+    return unsub;
+  }, []);
   
   const nav = [
     [t('navSites'), '/heritage-sites'],
@@ -132,14 +139,14 @@ export function Layout() {
             </nav>
 
             <div className="hidden items-center gap-4 lg:flex">
-              {getCurrentUser() ? (
+              {user ? (
                 <>
                   <Link to="/profile" className="text-[10px] font-semibold uppercase tracking-[0.16em] transition hover:text-[#e8bd76] flex items-center gap-2">
                     <Icon name="user" className="h-4 w-4" />
-                    {getCurrentUser()?.username}
+                    {user.username}
                   </Link>
                   <button
-                      onClick={() => { logout(); window.location.reload(); }}
+                      onClick={async () => { await logout(); window.location.reload(); }}
                       className="border border-white px-4 py-3 text-[10px] font-semibold uppercase tracking-[0.16em] transition hover:border-[#e8bd76] hover:bg-[#e8bd76] hover:text-[#2e2119]"
                   >
                     {t('signOut')}
@@ -185,12 +192,12 @@ export function Layout() {
                       {label}
                     </NavLink>
                 ))}
-                {getCurrentUser() ? (
+                {user ? (
                   <>
                     <NavLink to="/profile" className="block border-b border-white/10 py-3 text-xs uppercase tracking-[0.16em]" onClick={() => setMenuOpen(false)}>
-                      {getCurrentUser()?.username}
+                      {user.username}
                     </NavLink>
-                    <button className="block border-b border-white/10 py-3 text-xs uppercase tracking-[0.16em] text-left w-full" onClick={() => { logout(); window.location.reload(); }}>
+                    <button className="block border-b border-white/10 py-3 text-xs uppercase tracking-[0.16em] text-left w-full" onClick={async () => { await logout(); window.location.reload(); }}>
                       {t('signOut')}
                     </button>
                   </>

@@ -62,8 +62,11 @@ public sealed class RegisterService
         if (string.IsNullOrWhiteSpace(password))
             return (false, "Password is required.", null);
 
-        if (password.Length < 6)
-            return (false, "Password must be at least 6 characters.", null);
+        if (password.Length < 8)
+            return (false, "Password must be at least 8 characters.", null);
+
+        if (!password.Any(char.IsLetter) || !password.Any(char.IsDigit))
+            return (false, "Password must contain at least one letter and one number.", null);
 
         if (password.Length > 100)
             return (false, "Password must not exceed 100 characters.", null);
@@ -91,6 +94,7 @@ public sealed class RegisterService
             Email = email,
             PasswordHash = _passwordHasher.Hash(password),
             IsActive = true,
+            EmailVerified = false,
             CreatedAt = DateTime.UtcNow
         };
 

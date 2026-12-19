@@ -1,3 +1,5 @@
+import DOMPurify from 'dompurify';
+
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
   "https://heritagetrail-edcrd3cqeqbfgaff.indiasouthcentral-01.azurewebsites.net";
@@ -8,10 +10,40 @@ export function resolveImageUrl(url: string | null | undefined): string {
   return `${API_BASE_URL}${url}`;
 }
 
-export async function apiRequest(endpoint: string, options: RequestInit = {}) {
-  const token = localStorage.getItem("eproject_token");
-  
+export function sanitizeHtml(html: string | null | undefined): string {
+  if (!html) return '';
+  return DOMPurify.sanitize(html, {
+    USE_PROFILES: { html: true },
+    FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'style', 'form', 'base'],
+  });
+}
+
+let refreshPromise: Promise<boolean> | null = null;
+
+async function tryRefreshSession(): Promise<boolean> {
+  if (!refreshPromise) {
+    refreshPromise = fetch(`${API_BASE_URL}/api/Auth/refresh`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Requested-With": "HeritageTrail",
+      },
+    })
+      .then((res) => res.ok)
+      .catch(() => false)
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+
+const NO_REFRESH_PATHS = ["/api/Auth/login", "/api/Auth/refresh", "/api/Auth/me", "/api/Auth/logout"];
+
+export async function apiRequest(endpoint: string, options: RequestInit = {}, _retried = false): Promise<any> {
   const headers: Record<string, string> = {
+    "X-Requested-With": "HeritageTrail",
     ...(options.headers as Record<string, string> || {}),
   };
 
@@ -19,14 +51,22 @@ export async function apiRequest(endpoint: string, options: RequestInit = {}) {
     headers["Content-Type"] = "application/json";
   }
 
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
-
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...options,
+    credentials: "include",
     headers,
   });
+
+  if (
+    response.status === 401 &&
+    !_retried &&
+    !NO_REFRESH_PATHS.some((p) => endpoint.toLowerCase().startsWith(p.toLowerCase()))
+  ) {
+    const refreshed = await tryRefreshSession();
+    if (refreshed) {
+      return apiRequest(endpoint, options, true);
+    }
+  }
 
   const contentType = response.headers.get("content-type") || "";
   let data: any = null;

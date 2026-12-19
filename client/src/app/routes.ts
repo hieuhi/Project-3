@@ -6,6 +6,7 @@ import {
   EventDetailPage,
   EventsPage,
   ExplorePage,
+  ForgotPasswordPage,
   GalleryPage,
   HeritageDetailPage,
   HeritageSitesPage,
@@ -14,6 +15,8 @@ import {
   NotFoundPage,
   ProfilePage,
   RegisterPage,
+  ResetPasswordPage,
+  VerifyEmailPage,
 } from './pages';
 
 export const router = createBrowserRouter([
@@ -32,6 +35,9 @@ export const router = createBrowserRouter([
       { path: 'contact', Component: ContactPage },
       { path: 'register', Component: RegisterPage },
       { path: 'login', Component: LoginPage },
+      { path: 'forgot-password', Component: ForgotPasswordPage },
+      { path: 'reset-password', Component: ResetPasswordPage },
+      { path: 'verify-email', Component: VerifyEmailPage },
       { path: 'profile', Component: ProfilePage },
       { path: '*', Component: NotFoundPage },
     ],

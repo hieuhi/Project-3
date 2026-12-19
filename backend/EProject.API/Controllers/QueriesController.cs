@@ -1,6 +1,7 @@
 using EProject.Application.Queries;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 
 namespace EProject.API.Controllers;
@@ -33,6 +34,7 @@ public class QueriesController : ControllerBase
 
     [HttpPost]
     [Authorize] // Allow any authenticated user to submit a query
+    [EnableRateLimiting("strict")]
     public async Task<IActionResult> Create([FromBody] CreateQueryRequest req, CancellationToken ct)
     {
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);

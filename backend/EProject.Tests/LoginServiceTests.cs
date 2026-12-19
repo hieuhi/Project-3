@@ -29,15 +29,52 @@ public class LoginServiceTests
     }
 
     [Fact]
-    public async Task LoginAsync_InactiveUser_ReturnsError()
+    public async Task LoginAsync_InactiveUserWithValidPassword_ReturnsGenericError()
     {
+        var user = new User { Username = "alice", IsActive = false, PasswordHash = "hash" };
         _userRepo.Setup(r => r.GetByUsernameAsync("alice", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new User { Username = "alice", IsActive = false, PasswordHash = "hash" });
+            .ReturnsAsync(user);
+        _hasher.Setup(h => h.Verify("secret", "hash")).Returns(true);
 
         var result = await _sut.LoginAsync(new LoginRequest { Username = "alice", Password = "secret" });
 
         Assert.False(result.Success);
-        Assert.Equal("User account is inactive.", result.Error);
+        Assert.Equal("Invalid username or password.", result.Error);
+    }
+
+    [Fact]
+    public async Task LoginAsync_LockedOutUser_ReturnsLockoutError()
+    {
+        var user = new User
+        {
+            Username = "alice",
+            IsActive = true,
+            PasswordHash = "hash",
+            LockoutEndUtc = DateTime.UtcNow.AddMinutes(10)
+        };
+        _userRepo.Setup(r => r.GetByUsernameAsync("alice", It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        var result = await _sut.LoginAsync(new LoginRequest { Username = "alice", Password = "secret" });
+
+        Assert.False(result.Success);
+        Assert.Contains("temporarily locked", result.Error);
+    }
+
+    [Fact]
+    public async Task LoginAsync_FiveFailedAttempts_LocksAccount()
+    {
+        var user = new User { Username = "alice", IsActive = true, PasswordHash = "hash", FailedLoginCount = 4 };
+        _userRepo.Setup(r => r.GetByUsernameAsync("alice", It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _hasher.Setup(h => h.Verify("wrong", "hash")).Returns(false);
+
+        var result = await _sut.LoginAsync(new LoginRequest { Username = "alice", Password = "wrong" });
+
+        Assert.False(result.Success);
+        Assert.Equal("Invalid username or password.", result.Error);
+        Assert.NotNull(user.LockoutEndUtc);
+        Assert.True(user.LockoutEndUtc > DateTime.UtcNow);
+        Assert.Equal(0, user.FailedLoginCount);
+        _userRepo.Verify(r => r.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -51,12 +88,13 @@ public class LoginServiceTests
 
         Assert.False(result.Success);
         Assert.Equal("Invalid username or password.", result.Error);
+        Assert.Equal(1, user.FailedLoginCount);
     }
 
     [Fact]
-    public async Task LoginAsync_ValidCredentials_ReturnsToken()
+    public async Task LoginAsync_ValidCredentials_ReturnsTokenAndResetsLockout()
     {
-        var user = new User { Username = "alice", IsActive = true, PasswordHash = "hash" };
+        var user = new User { Username = "alice", IsActive = true, PasswordHash = "hash", FailedLoginCount = 2 };
         _userRepo.Setup(r => r.GetByUsernameAsync("alice", It.IsAny<CancellationToken>())).ReturnsAsync(user);
         _hasher.Setup(h => h.Verify("secret", "hash")).Returns(true);
         _jwt.Setup(j => j.CreateToken(user)).Returns("jwt-token-123");
@@ -66,5 +104,7 @@ public class LoginServiceTests
         Assert.True(result.Success);
         Assert.Null(result.Error);
         Assert.Equal("jwt-token-123", result.Token);
+        Assert.Equal(0, user.FailedLoginCount);
+        Assert.Null(user.LockoutEndUtc);
     }
 }

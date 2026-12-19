@@ -16,32 +16,57 @@ import GalleryPage from "./pages/GalleryPage";
 import QueriesPage from "./pages/QueriesPage";
 import ContactUsPage from "./pages/ContactUsPage";
 import MembersPage from "./pages/MembersPage";
+import AuditLogsPage from "./pages/AuditLogsPage";
 
-import { getAuthUser, logout } from "./services/authService";
+import { fetchAuthUser, logout } from "./services/authService";
+import { useEffect } from "react";
 
 function App() {
-  const [authUser, setAuthUser] = useState(() => getAuthUser());
+  const [authUser, setAuthUser] = useState(null);
+  const [checkingSession, setCheckingSession] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [page, setPage] = useState(() =>
-    getAuthUser() ? "dashboard" : "login"
-  );
+  const [page, setPage] = useState("dashboard");
+
+  useEffect(() => {
+    let active = true;
+    fetchAuthUser()
+      .then((user) => {
+        if (!active) return;
+        setAuthUser(user);
+        setPage(user ? "dashboard" : "login");
+      })
+      .finally(() => {
+        if (active) setCheckingSession(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleLoginSuccess = useCallback((user) => {
     setAuthUser(user);
     setPage("dashboard");
   }, []);
 
-  const handleLogout = useCallback(() => {
-    logout();
+  const handleLogout = useCallback(async () => {
+    await logout();
     setAuthUser(null);
     setPage("login");
   }, []);
 
-  const handleUnauthorized = useCallback(() => {
-    logout();
+  const handleUnauthorized = useCallback(async () => {
+    await logout();
     setAuthUser(null);
     setPage("login");
   }, []);
+
+  if (checkingSession) {
+    return (
+      <div className="admin-app login-layout" style={{ display: "grid", placeItems: "center", minHeight: "100vh" }}>
+        <span>Checking session...</span>
+      </div>
+    );
+  }
 
   const isAuthenticated = Boolean(authUser);
 
@@ -85,6 +110,7 @@ function App() {
         {page === "queries" && <QueriesPage />}
         {page === "contact-us" && <ContactUsPage />}
         {page === "users" && <MembersPage />}
+        {page === "audit-logs" && <AuditLogsPage />}
       </div>
 
       <Footer />

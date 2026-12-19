@@ -19,9 +19,22 @@ import {
   regions,
   sites,
 } from './data';
-import { apiRequest, resolveImageUrl } from './api';
+import { apiRequest, resolveImageUrl, sanitizeHtml } from './api';
 import { useLanguage } from './LanguageContext';
-import { login, register, getCurrentUser, logout, isAuthenticated, getMyProfile, updateMyProfile } from './auth';
+import {
+  login,
+  register,
+  initAuth,
+  logout,
+  isAuthenticated,
+  getMyProfile,
+  updateMyProfile,
+  changePassword,
+  forgotPassword,
+  resetPassword,
+  verifyEmail,
+  resendVerification,
+} from './auth';
 
 export function Home() {
   const navigate = useNavigate();
@@ -327,7 +340,7 @@ export function HeritageDetailPage() {
                       <p className="eyebrow text-[#a3412f]">{t('detailDiscover')}</p>
                       <h2 className="mt-1 font-serif text-3xl text-[#241b15]">{title}</h2>
                     </div>
-                    <div className="mt-4 max-w-3xl pl-6 text-base leading-8 text-[#2f2720]" dangerouslySetInnerHTML={{ __html: copy || '' }} />
+                    <div className="mt-4 max-w-3xl pl-6 text-base leading-8 text-[#2f2720]" dangerouslySetInnerHTML={{ __html: sanitizeHtml(copy) }} />
                   </article>
               ))}
             </div>
@@ -629,7 +642,7 @@ export function EventDetailPage() {
               <div>
                 <p className="eyebrow text-[#a3412f]">{t('detailDiscover')}</p>
                 <h2 className="mt-3 font-serif text-3xl">Programme details</h2>
-                <div className="mt-5 text-base leading-8 text-[#5f554c]" dangerouslySetInnerHTML={{ __html: event.summary }} />
+                <div className="mt-5 text-base leading-8 text-[#5f554c]" dangerouslySetInnerHTML={{ __html: sanitizeHtml(event.summary) }} />
               </div>
             </div>
             <aside className="h-fit border border-[#c8baaa] bg-[#fffdf8] p-7">
@@ -711,7 +724,7 @@ export function AboutPage() {
                 <div key={sec.id || sec.title}>
                   <h2 className="font-serif text-3xl mb-4">{sec.title}</h2>
                   {sec.bodyHtml ? (
-                    <div className="prose max-w-none text-base leading-8 text-[#5f554c]" dangerouslySetInnerHTML={{ __html: sec.bodyHtml }} />
+                    <div className="prose max-w-none text-base leading-8 text-[#5f554c]" dangerouslySetInnerHTML={{ __html: sanitizeHtml(sec.bodyHtml) }} />
                   ) : (
                     <p className="whitespace-pre-line text-base leading-8 text-[#5f554c]">{sec.content}</p>
                   )}
@@ -782,8 +795,18 @@ export function ContactPage() {
               {contactInfo?.mapEmbedUrl && (() => {
                 const raw = contactInfo.mapEmbedUrl.trim();
                 const iframeMatch = raw.match(/src=["']([^"']+)["']/i);
-                let mapSrc = iframeMatch ? iframeMatch[1] : raw;
-                if (!mapSrc.includes('/maps/embed') && !mapSrc.includes('output=embed')) {
+                const candidate = iframeMatch ? iframeMatch[1].trim() : raw;
+                let mapSrc = '';
+                try {
+                  const parsed = new URL(candidate);
+                  const allowedHost = parsed.hostname === 'www.google.com' || parsed.hostname === 'maps.google.com';
+                  if (parsed.protocol === 'https:' && allowedHost && parsed.pathname.startsWith('/maps')) {
+                    mapSrc = parsed.toString();
+                  }
+                } catch {
+                  // Invalid URL falls back to safe query embed below
+                }
+                if (!mapSrc) {
                   mapSrc = `https://maps.google.com/maps?q=${encodeURIComponent(contactInfo.address || 'Hanoi, Vietnam')}&output=embed`;
                 }
                 return (
@@ -905,7 +928,10 @@ export function LoginPage() {
           <form onSubmit={handleLogin} className="space-y-5 bg-[#fffdf8] p-7 shadow-[0_18px_55px_rgba(53,40,29,.1)] sm:p-10">
             {state === 'error' && <div role="status" className="border border-[#a3412f] bg-[#f5e4df] p-4 text-sm text-[#7d3024]">{errorMsg}</div>}
             <label className="block"><span className="field-label">Username</span><input className="field-control" name="username" type="text" required autoComplete="username" /></label>
-            <label className="block"><span className="field-label">Password</span><input className="field-control" name="password" type="password" required minLength={6} autoComplete="current-password" /></label>
+            <label className="block"><span className="field-label">Password</span><input className="field-control" name="password" type="password" required minLength={8} autoComplete="current-password" /></label>
+            <div className="text-right text-xs">
+              <Link to="/forgot-password" className="font-semibold text-[#9b3c2d] hover:underline">Forgot password?</Link>
+            </div>
             <button className="primary-button w-full justify-center" disabled={state === 'submitting'}>{state === 'submitting' ? 'Signing in...' : 'Sign in'} <Icon name="arrow" /></button>
             <p className="border-t border-[#cfc2ae] pt-6 text-center text-sm">Don't have an account? <Link to="/register" className="font-semibold text-[#9b3c2d]">Register now</Link></p>
           </form>
@@ -924,22 +950,60 @@ export function ProfilePage() {
   const [activeTab, setActiveTab] = useState<'queries' | 'interests'>('queries');
   
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  const [pwMsg, setPwMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [verifyMsg, setVerifyMsg] = useState<string>('');
 
   useEffect(() => {
-    const u = getCurrentUser();
-    if (!u) { navigate('/login'); return; }
-    setUser(u);
+    let active = true;
+    initAuth().then((u) => {
+      if (!active) return;
+      if (!u) { navigate('/login'); return; }
+      setUser(u);
 
-    Promise.all([
-      getMyProfile().catch(() => ({})),
-      apiRequest('/api/queries/my').catch(() => []),
-      apiRequest('/api/programme-interests/my').catch(() => [])
-    ]).then(([profileData, queriesData, interestsData]) => {
-      setProfile(profileData || {});
-      setQueries(queriesData || []);
-      setInterests(interestsData || []);
-    }).finally(() => setLoading(false));
+      Promise.all([
+        getMyProfile().catch(() => ({})),
+        apiRequest('/api/queries/my').catch(() => []),
+        apiRequest('/api/programme-interests/my').catch(() => [])
+      ]).then(([profileData, queriesData, interestsData]) => {
+        if (!active) return;
+        setProfile(profileData || {});
+        setQueries(queriesData || []);
+        setInterests(interestsData || []);
+      }).finally(() => { if (active) setLoading(false); });
+    });
+    return () => { active = false; };
   }, [navigate]);
+
+  async function handleChangePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPwMsg(null);
+    const data = new FormData(event.currentTarget);
+    const currentPassword = String(data.get('currentPassword') || '');
+    const newPassword = String(data.get('newPassword') || '');
+    const confirmPassword = String(data.get('confirmPassword') || '');
+    if (newPassword !== confirmPassword) {
+      setPwMsg({ type: 'error', text: 'New passwords do not match.' });
+      return;
+    }
+    try {
+      const res = await changePassword(currentPassword, newPassword);
+      setPwMsg({ type: 'success', text: res.message || 'Password changed. Please sign in again.' });
+      setTimeout(() => { logout(); navigate('/login'); }, 1500);
+    } catch (err: any) {
+      setPwMsg({ type: 'error', text: err.message || 'Failed to change password.' });
+    }
+  }
+
+  async function handleResendVerification() {
+    setVerifyMsg('');
+    try {
+      const res = await resendVerification();
+      setVerifyMsg(res.message || 'Verification email sent.');
+    } catch (err: any) {
+      setVerifyMsg(err.message || 'Failed to send verification email.');
+    }
+  }
 
   async function handleUpdateProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -970,6 +1034,17 @@ export function ProfilePage() {
               <div className="grid h-24 w-24 place-items-center bg-[#2a211d] font-serif text-3xl text-[#e8bd76]">{user.username?.charAt(0).toUpperCase()}</div>
               <h2 className="mt-5 font-serif text-2xl">{user.username}</h2>
               <p className="mt-1 text-sm text-[#6f655b]">{user.email}</p>
+              <div className="mt-2">
+                {profile.emailVerified ?? user.emailVerified ? (
+                  <span className="inline-block rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700">Email verified</span>
+                ) : (
+                  <div className="space-y-1">
+                    <span className="inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Email unverified</span>
+                    <button type="button" onClick={handleResendVerification} className="block text-xs font-semibold text-[#9b3c2d] hover:underline">Resend verification email</button>
+                    {verifyMsg && <p className="text-xs text-[#5f554c]">{verifyMsg}</p>}
+                  </div>
+                )}
+              </div>
               
               <dl className="mt-7 space-y-4 border-t border-[#cfc2ae] pt-6 text-sm">
                 <div><dt className="font-semibold">Full name</dt><dd className="text-[#6f655b]">{profile.fullName || 'Not updated'}</dd></div>
@@ -980,7 +1055,8 @@ export function ProfilePage() {
               </dl>
               
               <button onClick={() => setIsEditModalOpen(true)} className="primary-button mt-6 w-full justify-center">Edit profile</button>
-              <button onClick={() => { logout(); navigate('/'); window.location.reload(); }} className="secondary-button mt-3 w-full justify-center">Sign out</button>
+              <button onClick={() => { setPwMsg(null); setIsPasswordModalOpen(true); }} className="secondary-button mt-3 w-full justify-center">Change password</button>
+              <button onClick={async () => { await logout(); navigate('/'); window.location.reload(); }} className="secondary-button mt-3 w-full justify-center">Sign out</button>
             </aside>
 
             <div>
@@ -1040,16 +1116,153 @@ export function ProfilePage() {
 
         <Modal open={isEditModalOpen} title="Edit profile" onClose={() => setIsEditModalOpen(false)}>
           <form onSubmit={handleUpdateProfile} className="p-8 space-y-4">
-            <label className="block"><span className="field-label">Full name</span><input className="field-control" name="fullName" defaultValue={profile.fullName} required /></label>
+            <label className="block"><span className="field-label">Full name</span><input className="field-control" name="fullName" defaultValue={profile.fullName} required maxLength={150} /></label>
             <label className="block"><span className="field-label">Date of birth</span><input className="field-control" name="dateOfBirth" type="date" defaultValue={profile.dateOfBirth ? new Date(profile.dateOfBirth).toISOString().split('T')[0] : ''} /></label>
-            <label className="block"><span className="field-label">Phone number</span><input className="field-control" name="phoneNumber" defaultValue={profile.phoneNumber} /></label>
-            <label className="block"><span className="field-label">Occupation</span><input className="field-control" name="occupation" defaultValue={profile.occupation} /></label>
+            <label className="block"><span className="field-label">Phone number</span><input className="field-control" name="phoneNumber" defaultValue={profile.phoneNumber} maxLength={30} /></label>
+            <label className="block"><span className="field-label">Occupation</span><input className="field-control" name="occupation" defaultValue={profile.occupation} maxLength={100} /></label>
             <button type="submit" className="primary-button w-full justify-center mt-6">Save changes</button>
+          </form>
+        </Modal>
+
+        <Modal open={isPasswordModalOpen} title="Change password" onClose={() => setIsPasswordModalOpen(false)}>
+          <form onSubmit={handleChangePassword} className="p-8 space-y-4">
+            {pwMsg && (
+              <div role="status" className={`border p-3 text-sm ${pwMsg.type === 'success' ? 'border-[#527057] bg-[#e6eee5] text-[#29452d]' : 'border-[#a3412f] bg-[#f5e4df] text-[#7d3024]'}`}>
+                {pwMsg.text}
+              </div>
+            )}
+            <label className="block"><span className="field-label">Current password</span><input className="field-control" name="currentPassword" type="password" required autoComplete="current-password" /></label>
+            <label className="block"><span className="field-label">New password</span><input className="field-control" name="newPassword" type="password" required minLength={8} maxLength={100} autoComplete="new-password" /></label>
+            <label className="block"><span className="field-label">Confirm new password</span><input className="field-control" name="confirmPassword" type="password" required minLength={8} maxLength={100} autoComplete="new-password" /></label>
+            <button type="submit" className="primary-button w-full justify-center mt-4">Update password</button>
           </form>
         </Modal>
       </main>
   );
 }
+export function ForgotPasswordPage() {
+  const [state, setState] = useState<'idle' | 'submitting' | 'done' | 'error'>('idle');
+  const [message, setMessage] = useState('');
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setState('submitting');
+    setMessage('');
+    const data = new FormData(event.currentTarget);
+    const email = String(data.get('email') || '').trim();
+    try {
+      const res = await forgotPassword(email);
+      setMessage(res.message || 'If an account with that email exists, a password reset link has been sent.');
+      setState('done');
+    } catch (err: any) {
+      setMessage(err.message || 'Unable to process request.');
+      setState('error');
+    }
+  }
+
+  return (
+    <main>
+      <PageHero eyebrow="Account recovery" title="Forgot Password" intro="Enter your email address and we will send you a link to reset your password." />
+      <section className="mx-auto max-w-xl px-5 py-20 sm:px-8 lg:py-28">
+        <form onSubmit={handleSubmit} className="space-y-5 bg-[#fffdf8] p-7 shadow-[0_18px_55px_rgba(53,40,29,.1)] sm:p-10">
+          {state === 'done' && <div role="status" className="border border-[#527057] bg-[#e6eee5] p-4 text-sm text-[#29452d]">{message}</div>}
+          {state === 'error' && <div role="alert" className="border border-[#a3412f] bg-[#f5e4df] p-4 text-sm text-[#7d3024]">{message}</div>}
+          <label className="block"><span className="field-label">Email address</span><input className="field-control" name="email" type="email" required autoComplete="email" /></label>
+          <button className="primary-button w-full justify-center" disabled={state === 'submitting'}>{state === 'submitting' ? 'Sending...' : 'Send reset link'} <Icon name="arrow" /></button>
+          <p className="border-t border-[#cfc2ae] pt-6 text-center text-sm"><Link to="/login" className="font-semibold text-[#9b3c2d]">Back to sign in</Link></p>
+        </form>
+      </section>
+    </main>
+  );
+}
+
+export function ResetPasswordPage() {
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const email = searchParams.get('email') || '';
+  const token = searchParams.get('token') || '';
+  const [state, setState] = useState<'idle' | 'submitting' | 'done' | 'error'>('idle');
+  const [message, setMessage] = useState('');
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setState('submitting');
+    setMessage('');
+    const data = new FormData(event.currentTarget);
+    const newPassword = String(data.get('newPassword') || '');
+    const confirmPassword = String(data.get('confirmPassword') || '');
+    if (newPassword !== confirmPassword) {
+      setMessage('Passwords do not match.');
+      setState('error');
+      return;
+    }
+    try {
+      const res = await resetPassword(email, token, newPassword);
+      setMessage(res.message || 'Password reset successfully.');
+      setState('done');
+      setTimeout(() => navigate('/login'), 1800);
+    } catch (err: any) {
+      setMessage(err.message || 'Invalid or expired reset link.');
+      setState('error');
+    }
+  }
+
+  return (
+    <main>
+      <PageHero eyebrow="Account recovery" title="Reset Password" intro="Choose a strong new password (at least 8 characters with letters and numbers)." />
+      <section className="mx-auto max-w-xl px-5 py-20 sm:px-8 lg:py-28">
+        <form onSubmit={handleSubmit} className="space-y-5 bg-[#fffdf8] p-7 shadow-[0_18px_55px_rgba(53,40,29,.1)] sm:p-10">
+          {state === 'done' && <div role="status" className="border border-[#527057] bg-[#e6eee5] p-4 text-sm text-[#29452d]">{message}</div>}
+          {state === 'error' && <div role="alert" className="border border-[#a3412f] bg-[#f5e4df] p-4 text-sm text-[#7d3024]">{message}</div>}
+          <label className="block"><span className="field-label">New password</span><input className="field-control" name="newPassword" type="password" required minLength={8} maxLength={100} autoComplete="new-password" /></label>
+          <label className="block"><span className="field-label">Confirm new password</span><input className="field-control" name="confirmPassword" type="password" required minLength={8} maxLength={100} autoComplete="new-password" /></label>
+          <button className="primary-button w-full justify-center" disabled={state === 'submitting' || !email || !token}>{state === 'submitting' ? 'Resetting...' : 'Reset password'} <Icon name="arrow" /></button>
+          <p className="border-t border-[#cfc2ae] pt-6 text-center text-sm"><Link to="/login" className="font-semibold text-[#9b3c2d]">Back to sign in</Link></p>
+        </form>
+      </section>
+    </main>
+  );
+}
+
+export function VerifyEmailPage() {
+  const [searchParams] = useSearchParams();
+  const email = searchParams.get('email') || '';
+  const token = searchParams.get('token') || '';
+  const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
+  const [message, setMessage] = useState('Verifying your email address...');
+
+  useEffect(() => {
+    if (!email || !token) {
+      setStatus('error');
+      setMessage('Invalid verification link.');
+      return;
+    }
+    verifyEmail(email, token)
+      .then((res) => {
+        setStatus('success');
+        setMessage(res.message || 'Email verified successfully!');
+      })
+      .catch((err: any) => {
+        setStatus('error');
+        setMessage(err.message || 'Invalid or expired verification link.');
+      });
+  }, [email, token]);
+
+  return (
+    <main>
+      <PageHero eyebrow="Email verification" title="Verify Email" intro="Confirming your HeritageTrail account email address." />
+      <section className="mx-auto max-w-xl px-5 py-20 sm:px-8 lg:py-28">
+        <div className="space-y-6 bg-[#fffdf8] p-7 text-center shadow-[0_18px_55px_rgba(53,40,29,.1)] sm:p-10">
+          <div role="status" className={`border p-4 text-sm ${status === 'success' ? 'border-[#527057] bg-[#e6eee5] text-[#29452d]' : status === 'error' ? 'border-[#a3412f] bg-[#f5e4df] text-[#7d3024]' : 'border-[#cfc2ae] bg-[#f4efe6] text-[#5f554c]'}`}>
+            {message}
+          </div>
+          <Link to="/profile" className="primary-button justify-center">Go to profile <Icon name="arrow" /></Link>
+        </div>
+      </section>
+    </main>
+  );
+}
+
 export function NotFoundPage() {
   return (
       <main className="grid min-h-[70vh] place-items-center bg-[#2a211d] px-5 py-24 text-center text-white">

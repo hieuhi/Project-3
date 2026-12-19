@@ -1,6 +1,7 @@
 using EProject.Application.Interactions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 
 namespace EProject.API.Controllers;
@@ -14,6 +15,7 @@ public class ProgrammeInterestsController : ControllerBase
 
     [HttpPost]
     [Authorize]
+    [EnableRateLimiting("strict")]
     public async Task<IActionResult> Register([FromBody] CreateProgrammeInterestRequest req, CancellationToken ct)
     {
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);

@@ -74,6 +74,40 @@ public class RegisterServiceTests
     }
 
     [Fact]
+    public async Task RegisterAsync_ShortPassword_ReturnsError()
+    {
+        var req = new RegisterRequest
+        {
+            Username = "alice",
+            Email = "alice@example.com",
+            Password = "abc12",
+            FullName = "Alice"
+        };
+
+        var result = await _sut.RegisterAsync(req);
+
+        Assert.False(result.Success);
+        Assert.Equal("Password must be at least 8 characters.", result.Error);
+    }
+
+    [Fact]
+    public async Task RegisterAsync_PasswordWithoutDigit_ReturnsError()
+    {
+        var req = new RegisterRequest
+        {
+            Username = "alice",
+            Email = "alice@example.com",
+            Password = "onlyletters",
+            FullName = "Alice"
+        };
+
+        var result = await _sut.RegisterAsync(req);
+
+        Assert.False(result.Success);
+        Assert.Equal("Password must contain at least one letter and one number.", result.Error);
+    }
+
+    [Fact]
     public async Task RegisterAsync_ValidRequest_CreatesUser()
     {
         _userRepo.Setup(r => r.ExistsByUsernameAsync("alice", It.IsAny<CancellationToken>())).ReturnsAsync(false);

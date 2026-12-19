@@ -10,10 +10,12 @@ namespace EProject.API.Controllers;
 public sealed class EmailTestController : ControllerBase
 {
     private readonly IEmailService _emailService;
+    private readonly IWebHostEnvironment _env;
 
-    public EmailTestController(IEmailService emailService)
+    public EmailTestController(IEmailService emailService, IWebHostEnvironment env)
     {
         _emailService = emailService;
+        _env = env;
     }
 
     [HttpPost("send")]
@@ -21,6 +23,9 @@ public sealed class EmailTestController : ControllerBase
         [FromBody] EmailTestRequest request,
         CancellationToken cancellationToken)
     {
+        if (!_env.IsDevelopment())
+            return NotFound();
+
         if (request is null ||
             string.IsNullOrWhiteSpace(request.To))
         {

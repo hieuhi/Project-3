@@ -14,6 +14,8 @@ public class AppDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<UserRole> UserRoles => Set<UserRole>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     // HeritageTrail
     public DbSet<HeritageCategory> HeritageCategories => Set<HeritageCategory>();
@@ -51,8 +53,37 @@ public class AppDbContext : DbContext
             entity.Property(x => x.Username).IsRequired().HasMaxLength(50);
             entity.Property(x => x.Email).IsRequired().HasMaxLength(255);
             entity.Property(x => x.PasswordHash).IsRequired();
+            entity.Property(x => x.EmailVerificationTokenHash).HasMaxLength(128);
+            entity.Property(x => x.PasswordResetTokenHash).HasMaxLength(128);
             entity.HasIndex(x => x.Username).IsUnique();
             entity.HasIndex(x => x.Email).IsUnique();
+        });
+
+        modelBuilder.Entity<RefreshToken>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.TokenHash).IsRequired().HasMaxLength(128);
+            entity.Property(x => x.ReplacedByTokenHash).HasMaxLength(128);
+            entity.Property(x => x.CreatedByIp).HasMaxLength(64);
+            entity.HasIndex(x => x.TokenHash).IsUnique();
+            entity.HasIndex(x => x.UserId);
+
+            entity.HasOne(x => x.User)
+                .WithMany(x => x.RefreshTokens)
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<AuditLog>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.AdminUsername).IsRequired().HasMaxLength(100);
+            entity.Property(x => x.Action).IsRequired().HasMaxLength(50);
+            entity.Property(x => x.Path).IsRequired().HasMaxLength(300);
+            entity.Property(x => x.IpAddress).HasMaxLength(64);
+            entity.Property(x => x.Details).HasMaxLength(1000);
+            entity.HasIndex(x => x.CreatedAtUtc);
+            entity.HasIndex(x => x.AdminUserId);
         });
 
         modelBuilder.Entity<Role>(entity =>

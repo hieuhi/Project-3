@@ -40,3 +40,6 @@ ios/Pods/
 # OS
 .DS_Store
 Thumbs.db
+
+# Generated code graph
+graphify-out/

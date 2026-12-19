@@ -12,9 +12,27 @@ public class User
 
     public bool IsActive { get; set; } = true;
 
+    public int TokenVersion { get; set; } = 0;
+
+    public int FailedLoginCount { get; set; } = 0;
+
+    public DateTime? LockoutEndUtc { get; set; }
+
+    public bool EmailVerified { get; set; } = true;
+
+    public string? EmailVerificationTokenHash { get; set; }
+
+    public DateTime? EmailVerificationExpiresUtc { get; set; }
+
+    public string? PasswordResetTokenHash { get; set; }
+
+    public DateTime? PasswordResetExpiresUtc { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<UserRole> UserRoles { get; set; } = new List<UserRole>();
+
+    public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
 
     // HeritageTrail navigations (no new columns on Users table)
 

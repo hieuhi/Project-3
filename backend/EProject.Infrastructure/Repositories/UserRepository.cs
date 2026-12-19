@@ -40,16 +40,71 @@ public sealed class UserRepository : IUserRepository
     }
 
     public Task<User?> GetByUsernameAsync(
-    string username,
-    CancellationToken cancellationToken = default)
+        string username,
+        CancellationToken cancellationToken = default)
     {
         return _dbContext.Users
             .Include(x => x.UserRoles)
             .ThenInclude(x => x.Role)
             .FirstOrDefaultAsync(
-            x => x.Username == username,
-            cancellationToken);
-   }
+                x => x.Username == username,
+                cancellationToken);
+    }
+
+    public Task<User?> GetByEmailAsync(
+        string email,
+        CancellationToken cancellationToken = default)
+    {
+        return _dbContext.Users
+            .Include(x => x.UserRoles)
+            .ThenInclude(x => x.Role)
+            .FirstOrDefaultAsync(
+                x => x.Email == email,
+                cancellationToken);
+    }
+
+    public Task<User?> GetByIdWithRolesAsync(
+        int id,
+        CancellationToken cancellationToken = default)
+    {
+        return _dbContext.Users
+            .Include(x => x.UserRoles)
+            .ThenInclude(x => x.Role)
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+    }
+
+    public Task<RefreshToken?> GetRefreshTokenByHashAsync(
+        string tokenHash,
+        CancellationToken cancellationToken = default)
+    {
+        return _dbContext.RefreshTokens
+            .Include(x => x.User)
+            .ThenInclude(u => u.UserRoles)
+            .ThenInclude(ur => ur.Role)
+            .FirstOrDefaultAsync(x => x.TokenHash == tokenHash, cancellationToken);
+    }
+
+    public async Task AddRefreshTokenAsync(
+        RefreshToken token,
+        CancellationToken cancellationToken = default)
+    {
+        await _dbContext.RefreshTokens.AddAsync(token, cancellationToken);
+    }
+
+    public async Task RevokeAllRefreshTokensAsync(
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        var now = DateTime.UtcNow;
+        var activeTokens = await _dbContext.RefreshTokens
+            .Where(x => x.UserId == userId && x.RevokedAtUtc == null)
+            .ToListAsync(cancellationToken);
+
+        foreach (var t in activeTokens)
+        {
+            t.RevokedAtUtc = now;
+        }
+    }
    
         public Task<User?> GetByIdWithProfileAsync(int id, CancellationToken cancellationToken = default)
     {

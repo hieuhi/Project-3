@@ -62,6 +62,11 @@ class AuthProvider with ChangeNotifier {
   }
 
   Future<void> logout() async {
+    try {
+      await ApiService.post('/api/Auth/logout', {});
+    } catch (_) {
+      // Best-effort server-side token revocation
+    }
     await _storage.delete(key: 'eproject_token');
     _isAuthenticated = false;
     _user = null;

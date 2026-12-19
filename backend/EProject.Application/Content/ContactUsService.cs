@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using EProject.Application.Abstractions.Content;
 using EProject.Application.Abstractions.Security;
 
@@ -5,6 +6,13 @@ namespace EProject.Application.Content;
 
 public sealed class ContactUsService
 {
+    private static readonly Regex IframeSrcRegex = new("src=[\"']([^\"']+)[\"']", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly HashSet<string> AllowedMapHosts = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "www.google.com",
+        "maps.google.com"
+    };
+
     private readonly IContactUsRepository _repo;
     private readonly IHtmlSanitizer _sanitizer;
 
@@ -39,14 +47,37 @@ public sealed class ContactUsService
         if (string.IsNullOrWhiteSpace(address)) return (false, "Address is required.");
         if (string.IsNullOrWhiteSpace(email)) return (false, "Email is required.");
 
+        var rawMap = req.MapEmbedUrl?.Trim();
+        if (!string.IsNullOrWhiteSpace(rawMap))
+        {
+            var match = IframeSrcRegex.Match(rawMap);
+            var candidate = match.Success ? match.Groups[1].Value.Trim() : rawMap;
+
+            if (!IsAllowedGoogleMapsUrl(candidate))
+            {
+                return (false, "Map embed URL must be a valid HTTPS Google Maps URL (www.google.com/maps or maps.google.com/maps).");
+            }
+
+            rawMap = candidate;
+        }
+
         item.Address = address;
         item.Phone = req.Phone?.Trim();
         item.Email = email;
-        item.MapEmbedUrl = req.MapEmbedUrl?.Trim();
+        item.MapEmbedUrl = rawMap;
         item.Description = _sanitizer.Sanitize(req.Description);
         item.UpdatedAt = DateTime.UtcNow;
 
         await _repo.SaveChangesAsync(ct);
         return (true, null);
+    }
+
+    public static bool IsAllowedGoogleMapsUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return false;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return false;
+        if (!string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)) return false;
+        if (!AllowedMapHosts.Contains(uri.Host)) return false;
+        return uri.AbsolutePath.StartsWith("/maps", StringComparison.OrdinalIgnoreCase);
     }
 }

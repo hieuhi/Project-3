@@ -1,22 +1,58 @@
 ﻿import { apiRequest } from './api';
 
-export function saveToken(token: string) { localStorage.setItem('eproject_token', token); }
-export function getToken() { return localStorage.getItem('eproject_token'); }
-export function logout() { localStorage.removeItem('eproject_token'); }
-export function isAuthenticated() { return Boolean(getToken()); }
+export interface AuthUser {
+  userId: number;
+  username: string;
+  email: string;
+  role: string;
+  emailVerified?: boolean;
+}
 
-export function getCurrentUser() {
-  const token = getToken();
-  if (!token) return null;
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    return {
-      userId: payload["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"],
-      username: payload["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"],
-      email: payload["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"],
-      role: payload["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"]
-    };
-  } catch { return null; }
+let cachedUser: AuthUser | null = null;
+let authInitialized = false;
+let initPromise: Promise<AuthUser | null> | null = null;
+const listeners = new Set<(user: AuthUser | null) => void>();
+
+function notify() {
+  for (const listener of listeners) {
+    listener(cachedUser);
+  }
+}
+
+export function subscribeAuth(listener: (user: AuthUser | null) => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function getCurrentUser(): AuthUser | null {
+  return cachedUser;
+}
+
+export function isAuthenticated(): boolean {
+  return Boolean(cachedUser);
+}
+
+export async function initAuth(force = false): Promise<AuthUser | null> {
+  if (authInitialized && !force) return cachedUser;
+  if (!initPromise || force) {
+    initPromise = apiRequest("/api/Auth/me")
+      .then((user: AuthUser) => {
+        cachedUser = user;
+        return user;
+      })
+      .catch(() => {
+        cachedUser = null;
+        return null;
+      })
+      .finally(() => {
+        authInitialized = true;
+        initPromise = null;
+        notify();
+      });
+  }
+  return initPromise;
 }
 
 export async function login(username: string, password: string) {
@@ -24,11 +60,26 @@ export async function login(username: string, password: string) {
     method: "POST",
     body: JSON.stringify({ username, password }),
   });
-  if (res.token) saveToken(res.token);
+  if (res.user) {
+    cachedUser = res.user;
+    authInitialized = true;
+    notify();
+  }
   return res;
 }
 
-// Updated register function to accept dateOfBirth
+export async function logout() {
+  try {
+    await apiRequest("/api/Auth/logout", { method: "POST" });
+  } catch {
+    // Clear local session regardless of network error
+  } finally {
+    cachedUser = null;
+    authInitialized = true;
+    notify();
+  }
+}
+
 export async function register(username: string, email: string, password: string, fullName: string, dateOfBirth?: string) {
   return apiRequest("/api/Auth/register", {
     method: "POST",
@@ -36,12 +87,44 @@ export async function register(username: string, email: string, password: string
   });
 }
 
-// New function: Fetch full user profile
+export async function changePassword(currentPassword: string, newPassword: string) {
+  return apiRequest("/api/Auth/change-password", {
+    method: "POST",
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+}
+
+export async function forgotPassword(email: string) {
+  return apiRequest("/api/Auth/forgot-password", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
+
+export async function resetPassword(email: string, token: string, newPassword: string) {
+  return apiRequest("/api/Auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify({ email, token, newPassword }),
+  });
+}
+
+export async function verifyEmail(email: string, token: string) {
+  return apiRequest("/api/Auth/verify-email", {
+    method: "POST",
+    body: JSON.stringify({ email, token }),
+  });
+}
+
+export async function resendVerification() {
+  return apiRequest("/api/Auth/resend-verification", {
+    method: "POST",
+  });
+}
+
 export async function getMyProfile() {
   return apiRequest("/api/User/profile");
 }
 
-// New function: Update user profile
 export async function updateMyProfile(data: any) {
   return apiRequest("/api/User/profile", {
     method: "PUT",

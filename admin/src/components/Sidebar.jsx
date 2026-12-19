@@ -98,6 +98,15 @@
           Users
         </button>
 
+        <button
+          type="button"
+          className={currentPage === "audit-logs" ? "sidebar-item active" : "sidebar-item"}
+          onClick={() => onNavigate("audit-logs")}
+        >
+          <span>🛡</span>
+          Audit Logs
+        </button>
+
         <button type="button" className="sidebar-item" disabled>
           <span>⚙</span>
           Settings

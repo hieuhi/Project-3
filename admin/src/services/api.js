@@ -1,10 +1,31 @@
 import { API_BASE_URL } from "../config/env";
-import { getToken } from "./authService";
 
-export async function apiRequest(endpoint, options = {}) {
-  const token = getToken();
+let refreshPromise = null;
 
+async function tryRefreshSession() {
+  if (!refreshPromise) {
+    refreshPromise = fetch(`${API_BASE_URL}/api/Auth/refresh`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Requested-With": "HeritageTrail",
+      },
+    })
+      .then((res) => res.ok)
+      .catch(() => false)
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+
+const NO_REFRESH_PATHS = ["/api/Auth/login", "/api/Auth/refresh", "/api/Auth/me", "/api/Auth/logout"];
+
+export async function apiRequest(endpoint, options = {}, _retried = false) {
   const headers = {
+    "X-Requested-With": "HeritageTrail",
     ...(options.headers || {}),
   };
 
@@ -12,14 +33,22 @@ export async function apiRequest(endpoint, options = {}) {
     headers["Content-Type"] = "application/json";
   }
 
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...options,
+    credentials: "include",
     headers,
   });
+
+  if (
+    response.status === 401 &&
+    !_retried &&
+    !NO_REFRESH_PATHS.some((p) => endpoint.toLowerCase().startsWith(p.toLowerCase()))
+  ) {
+    const refreshed = await tryRefreshSession();
+    if (refreshed) {
+      return apiRequest(endpoint, options, true);
+    }
+  }
 
   const contentType = response.headers.get("content-type") || "";
   let data = null;
@@ -32,11 +61,11 @@ export async function apiRequest(endpoint, options = {}) {
 
   if (!response.ok) {
     let errorMessage = "An unexpected API error occurred.";
-    
+
     if (data) {
-      if (typeof data === 'object' && (data.message || data.title)) {
+      if (typeof data === "object" && (data.message || data.title)) {
         errorMessage = data.message || data.title;
-      } else if (typeof data === 'string' && data.trim() !== '') {
+      } else if (typeof data === "string" && data.trim() !== "") {
         errorMessage = `Server Error (${response.status}): ${data.substring(0, 100)}`;
       }
     } else if (response.status === 401) {
@@ -53,9 +82,10 @@ export async function apiRequest(endpoint, options = {}) {
 
   return data;
 }
+
 // Helper: Keep external URLs (http/https) as-is; prepend API base for relative URLs
 export function resolveImageUrl(url) {
-  if (!url) return 'https://placehold.co/600x400?text=No+Image';
-  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  if (!url) return "https://placehold.co/600x400?text=No+Image";
+  if (url.startsWith("http://") || url.startsWith("https://")) return url;
   return `${API_BASE_URL}${url}`;
 }

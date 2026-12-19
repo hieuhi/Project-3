@@ -21,13 +21,26 @@ Hệ thống quản lý và khám phá di sản gồm 4 thành phần:
 ## Hướng dẫn chạy từng thành phần
 
 ### 1. Backend (`backend/`)
-Cấu hình chuỗi kết nối `ConnectionStrings:DefaultConnection` và `Jwt:Key` (tối thiểu 32 ký tự) trong `backend/EProject.API/appsettings.Development.json` hoặc User Secrets, sau đó chạy:
+Cấu hình secrets cho môi trường local bằng `dotnet user-secrets` (không lưu password/JWT key vào Git):
 
 ```powershell
 cd backend
+dotnet user-secrets set "Jwt:Key" "<your-32+-char-dev-secret>" --project EProject.API
+dotnet user-secrets set "SeedAdmin:Username" "admin" --project EProject.API
+dotnet user-secrets set "SeedAdmin:Email" "admin@eproject.local" --project EProject.API
+dotnet user-secrets set "SeedAdmin:Password" "<strong-dev-password>" --project EProject.API
 dotnet restore
+dotnet ef database update --project EProject.Infrastructure --startup-project EProject.API
 dotnet run --project EProject.API
 ```
+
+#### Biến môi trường bảo mật trên Azure App Service (Production)
+- `ConnectionStrings__DefaultConnection`
+- `Jwt__Key` (tối thiểu 32 ký tự ngẫu nhiên)
+- `Email__Smtp__Username` và `Email__Smtp__Password`
+- `Cors__AllowedOrigins__0` (domain Client) và `Cors__AllowedOrigins__1` (domain Admin)
+- `Frontend__ClientUrl` (domain Client dùng cho link xác thực email / đặt lại mật khẩu)
+- Tùy chọn: `FileUpload__AzureBlobConnectionString` và `FileUpload__AzureBlobContainer` (mặc định `uploads`) để lưu ảnh lên Azure Blob Storage thay vì `wwwroot/uploads`.
 
 ### 2. Admin (`admin/`)
 Có thể cấu hình `VITE_API_BASE_URL` trong file `.env` (mặc định trỏ về API production nếu không đặt).
