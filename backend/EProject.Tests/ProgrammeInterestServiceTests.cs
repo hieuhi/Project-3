@@ -74,6 +74,20 @@ public class ProgrammeInterestServiceTests
     }
 
     [Fact]
+    public async Task RegisterAsync_DuplicateRegistration_ReturnsError()
+    {
+        _programmeRepo.Setup(r => r.GetByIdAsync(1, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Programme { Id = 1, Title = "Upcoming", StartDate = DateTime.UtcNow.AddDays(5), MaxParticipants = 50 });
+        _repo.Setup(r => r.CountApprovedByProgrammeIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(5);
+        _repo.Setup(r => r.ExistsAsync(1, 1, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
+        var result = await _sut.RegisterAsync(1, new CreateProgrammeInterestRequest { ProgrammeId = 1 });
+
+        Assert.False(result.Success);
+        Assert.Equal("You have already registered for this programme.", result.Error);
+    }
+
+    [Fact]
     public async Task RegisterAsync_ValidRequest_Succeeds()
     {
         _programmeRepo.Setup(r => r.GetByIdAsync(1, It.IsAny<CancellationToken>()))

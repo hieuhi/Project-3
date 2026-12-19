@@ -1,10 +1,10 @@
 ﻿import { useEffect, useState, useMemo } from "react";
 import { 
   Table, Button, Space, message, Tag, Input, Select, 
-  Modal, Descriptions, Typography 
+  Modal, Descriptions, Typography, Popconfirm
 } from "antd";
-import { ReloadOutlined, SearchOutlined, EyeOutlined, UserOutlined, MailOutlined, PhoneOutlined } from "@ant-design/icons";
-import { getMembers } from "../services/memberService";
+import { ReloadOutlined, SearchOutlined, EyeOutlined, UserOutlined, MailOutlined, PhoneOutlined, LockOutlined, UnlockOutlined } from "@ant-design/icons";
+import { getMembers, updateMemberStatus } from "../services/memberService";
 
 const { Title, Text } = Typography;
 
@@ -63,6 +63,17 @@ function MembersPage() {
     setIsModalOpen(true);
   };
 
+  async function handleToggleStatus(record) {
+    try {
+      const nextActive = !record.isActive;
+      await updateMemberStatus(record.id, nextActive);
+      message.success(nextActive ? "Member account unlocked." : "Member account locked.");
+      load();
+    } catch (err) {
+      message.error(err.message || "Failed to update member status.");
+    }
+  }
+
   const columns = [
     { title: "ID", dataIndex: "id", width: 60 },
     {
@@ -88,18 +99,39 @@ function MembersPage() {
     },
     {
       title: "Actions",
-      width: 130,
+      width: 210,
       align: "center",
       render: (_, record) => (
-        <Button 
-          type="primary" 
-          ghost 
-          icon={<EyeOutlined />} 
-          size="small"
-          onClick={() => showMemberDetail(record)}
-        >
-          Details
-        </Button>
+        <Space>
+          <Button 
+            type="primary" 
+            ghost 
+            icon={<EyeOutlined />} 
+            size="small"
+            onClick={() => showMemberDetail(record)}
+          >
+            Details
+          </Button>
+          <Popconfirm
+            title={record.isActive ? "Lock this account?" : "Unlock this account?"}
+            description={
+              record.isActive
+                ? "The user will be signed out immediately."
+                : "The user will be able to sign in again."
+            }
+            onConfirm={() => handleToggleStatus(record)}
+            okText="Confirm"
+            cancelText="Cancel"
+          >
+            <Button
+              danger={record.isActive}
+              icon={record.isActive ? <LockOutlined /> : <UnlockOutlined />}
+              size="small"
+            >
+              {record.isActive ? "Lock" : "Unlock"}
+            </Button>
+          </Popconfirm>
+        </Space>
       )
     }
   ];

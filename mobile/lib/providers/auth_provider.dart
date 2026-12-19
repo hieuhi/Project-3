@@ -6,22 +6,56 @@ import '../services/api_service.dart';
 class AuthProvider with ChangeNotifier {
   bool _isAuthenticated = false;
   Map<String, dynamic>? _user;
-  final _storage = FlutterSecureStorage();
+  final _storage = const FlutterSecureStorage();
 
   bool get isAuthenticated => _isAuthenticated;
   Map<String, dynamic>? get user => _user;
 
   AuthProvider() {
+    ApiService.onSessionExpired = _clearLocalState;
     _restoreSession();
   }
 
-  Future<void> _restoreSession() async {
-    final token = await _storage.read(key: 'eproject_token');
-    if (token != null) {
-      _decodeToken(token);
-      _isAuthenticated = true;
-      notifyListeners();
+  void _clearLocalState() {
+    _isAuthenticated = false;
+    _user = null;
+    notifyListeners();
+  }
+
+  bool _isTokenExpired(String token) {
+    try {
+      final parts = token.split('.');
+      if (parts.length != 3) return true;
+      final normalized = base64Url.normalize(parts[1]);
+      final payload = jsonDecode(utf8.decode(base64Url.decode(normalized)));
+      final exp = payload['exp'];
+      if (exp is int) {
+        final expiry = DateTime.fromMillisecondsSinceEpoch(exp * 1000);
+        return DateTime.now().isAfter(expiry);
+      }
+      return false;
+    } catch (_) {
+      return true;
     }
+  }
+
+  Future<void> _restoreSession() async {
+    var token = await _storage.read(key: ApiService.tokenKey);
+    if (token == null) return;
+
+    if (_isTokenExpired(token)) {
+      final refreshed = await ApiService.tryRefreshToken();
+      if (!refreshed) {
+        _clearLocalState();
+        return;
+      }
+      token = await _storage.read(key: ApiService.tokenKey);
+      if (token == null) return;
+    }
+
+    _decodeToken(token);
+    _isAuthenticated = true;
+    notifyListeners();
   }
 
   void _decodeToken(String token) {
@@ -46,10 +80,15 @@ class AuthProvider with ChangeNotifier {
         'username': username,
         'password': password,
       });
-      
+
       final token = res['token'];
+      final refreshToken = res['refreshToken'];
       if (token != null) {
-        await _storage.write(key: 'eproject_token', value: token);
+        await _storage.write(key: ApiService.tokenKey, value: token);
+        if (refreshToken != null && refreshToken.toString().isNotEmpty) {
+          await _storage.write(
+              key: ApiService.refreshTokenKey, value: refreshToken.toString());
+        }
         _decodeToken(token);
         _isAuthenticated = true;
         notifyListeners();
@@ -67,9 +106,8 @@ class AuthProvider with ChangeNotifier {
     } catch (_) {
       // Best-effort server-side token revocation
     }
-    await _storage.delete(key: 'eproject_token');
-    _isAuthenticated = false;
-    _user = null;
-    notifyListeners();
+    await _storage.delete(key: ApiService.tokenKey);
+    await _storage.delete(key: ApiService.refreshTokenKey);
+    _clearLocalState();
   }
 }

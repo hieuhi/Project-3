@@ -1,6 +1,7 @@
 ﻿using EProject.Application.Abstractions.Interactions;
 using EProject.Application.Abstractions.Programmes;
 using EProject.Application.Abstractions.Users;
+using EProject.Application.Common;
 using EProject.Domain.Entities;
 using EProject.Domain.Enums;
 
@@ -61,20 +62,37 @@ public sealed class ProgrammeInterestService
                 return (false, $"You must be at least {programme.MinAge.Value} years old to join this programme.");
         }
 
+        var phone = req.PhoneNumber?.Trim();
+        var msg = req.Message?.Trim();
+        if (phone is not null && phone.Length > 50)
+            return (false, "Phone number must not exceed 50 characters.");
+        if (msg is not null && msg.Length > 1000)
+            return (false, "Message must not exceed 1000 characters.");
+
+        if (await _repo.ExistsAsync(req.ProgrammeId, userId, ct))
+            return (false, "You have already registered for this programme.");
+
         // 3. Create registration and auto-approve (Approved)
         var interest = new ProgrammeInterest
         {
             ProgrammeId = req.ProgrammeId,
             UserId = userId,
-            PhoneNumber = req.PhoneNumber?.Trim(),
-            Message = req.Message?.Trim(),
+            PhoneNumber = phone,
+            Message = msg,
             Status = ProgrammeInterestStatus.Approved, 
             CreatedAt = DateTime.UtcNow,
             ProcessedAt = DateTime.UtcNow
         };
 
         await _repo.AddAsync(interest, ct);
-        await _repo.SaveChangesAsync(ct);
+        try
+        {
+            await _repo.SaveChangesAsync(ct);
+        }
+        catch (DuplicateResourceException)
+        {
+            return (false, "You have already registered for this programme.");
+        }
 
         return (true, null);
     }

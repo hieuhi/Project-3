@@ -1,4 +1,5 @@
 ﻿using EProject.Application.Abstractions.Interactions;
+using EProject.Application.Common;
 using EProject.Domain.Entities;
 using EProject.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,7 @@ public sealed class ProgrammeInterestRepository : IProgrammeInterestRepository
     private readonly AppDbContext _db;
     public ProgrammeInterestRepository(AppDbContext db) => _db = db;
 
-    public async Task AddAsync(ProgrammeInterest interest, CancellationToken ct = default) 
+    public async Task AddAsync(ProgrammeInterest interest, CancellationToken ct = default)
         => await _db.ProgrammeInterests.AddAsync(interest, ct);
 
     public async Task<IReadOnlyList<ProgrammeInterest>> GetAllWithDetailsAsync(CancellationToken ct = default)
@@ -30,8 +31,30 @@ public sealed class ProgrammeInterestRepository : IProgrammeInterestRepository
             .OrderByDescending(x => x.CreatedAt)
             .ToListAsync(ct);
 
-        public Task<int> CountApprovedByProgrammeIdAsync(int programmeId, CancellationToken ct = default)
+    public Task<bool> ExistsAsync(int programmeId, int userId, CancellationToken ct = default)
+        => _db.ProgrammeInterests.AnyAsync(x => x.ProgrammeId == programmeId && x.UserId == userId, ct);
+
+    public Task<int> CountApprovedByProgrammeIdAsync(int programmeId, CancellationToken ct = default)
         => _db.ProgrammeInterests.CountAsync(x => x.ProgrammeId == programmeId && x.Status == EProject.Domain.Enums.ProgrammeInterestStatus.Approved, ct);
-    public Task SaveChangesAsync(CancellationToken ct = default) 
-        => _db.SaveChangesAsync(ct);
+
+    public async Task SaveChangesAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
+        {
+            throw new DuplicateResourceException("You have already registered for this programme.");
+        }
+    }
+
+    private static bool IsUniqueConstraintViolation(DbUpdateException exception)
+    {
+        var msg = exception.InnerException?.Message;
+        return msg?.Contains("duplicate", StringComparison.OrdinalIgnoreCase) == true
+            || msg?.Contains("unique", StringComparison.OrdinalIgnoreCase) == true
+            || msg?.Contains("2601", StringComparison.OrdinalIgnoreCase) == true
+            || msg?.Contains("2627", StringComparison.OrdinalIgnoreCase) == true;
+    }
 }

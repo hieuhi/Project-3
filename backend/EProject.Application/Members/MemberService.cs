@@ -24,4 +24,27 @@ public sealed class MemberService
             Occupation = u.Profile?.Occupation
         }).ToList();
     }
+
+    public async Task<(bool Success, string? Error)> UpdateMemberStatusAsync(int id, bool isActive, CancellationToken ct = default)
+    {
+        var user = await _repo.GetMemberByIdAsync(id, ct);
+        if (user is null)
+            return (false, "Member not found.");
+
+        user.IsActive = isActive;
+
+        if (isActive)
+        {
+            user.FailedLoginCount = 0;
+            user.LockoutEndUtc = null;
+            await _repo.RevokeRefreshTokensAndSaveAsync(user, revokeTokens: false, ct);
+        }
+        else
+        {
+            user.TokenVersion += 1;
+            await _repo.RevokeRefreshTokensAndSaveAsync(user, revokeTokens: true, ct);
+        }
+
+        return (true, null);
+    }
 }

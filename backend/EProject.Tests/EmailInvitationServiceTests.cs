@@ -1,4 +1,5 @@
 using EProject.Application.Abstractions.Email;
+using EProject.Application.Abstractions.HeritageSites;
 using EProject.Application.Abstractions.Interactions;
 using EProject.Application.Interactions;
 using EProject.Domain.Entities;
@@ -10,11 +11,14 @@ public class EmailInvitationServiceTests
 {
     private readonly Mock<IEmailInvitationRepository> _repo = new();
     private readonly Mock<IEmailService> _emailService = new();
+    private readonly Mock<IHeritageSiteRepository> _siteRepo = new();
     private readonly EmailInvitationService _sut;
 
     public EmailInvitationServiceTests()
     {
-        _sut = new EmailInvitationService(_repo.Object, _emailService.Object);
+        _siteRepo.Setup(r => r.GetByIdAsync(1, false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new HeritageSite { Id = 1, Name = "Temple of Literature", IsActive = true });
+        _sut = new EmailInvitationService(_repo.Object, _emailService.Object, _siteRepo.Object);
     }
 
     [Fact]
@@ -33,6 +37,40 @@ public class EmailInvitationServiceTests
         _emailService.Verify(
             e => e.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()),
             Times.Never);
+    }
+
+    [Fact]
+    public async Task SendInviteAsync_MissingSite_ReturnsError()
+    {
+        _siteRepo.Setup(r => r.GetByIdAsync(999, false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((HeritageSite?)null);
+
+        var req = new CreateEmailInvitationRequest
+        {
+            HeritageSiteId = 999,
+            RecipientEmail = "friend@example.com"
+        };
+
+        var result = await _sut.SendInviteAsync(1, req);
+
+        Assert.False(result.Success);
+        Assert.Equal("Heritage site not found.", result.Error);
+    }
+
+    [Fact]
+    public async Task SendInviteAsync_TooLongMessage_ReturnsError()
+    {
+        var req = new CreateEmailInvitationRequest
+        {
+            HeritageSiteId = 1,
+            RecipientEmail = "friend@example.com",
+            PersonalMessage = new string('a', 1001)
+        };
+
+        var result = await _sut.SendInviteAsync(1, req);
+
+        Assert.False(result.Success);
+        Assert.Contains("1000", result.Error);
     }
 
     [Fact]
@@ -66,5 +104,31 @@ public class EmailInvitationServiceTests
         Assert.Contains("&lt;script&gt;", capturedBody);
         Assert.Contains("&lt;img", capturedBody);
         _repo.Verify(r => r.AddAsync(It.IsAny<EmailInvitation>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task SendInviteAsync_LongSmtpError_TruncatesErrorMessage()
+    {
+        EmailInvitation? saved = null;
+        _repo.Setup(r => r.AddAsync(It.IsAny<EmailInvitation>(), It.IsAny<CancellationToken>()))
+            .Callback<EmailInvitation, CancellationToken>((inv, _) => saved = inv)
+            .Returns(Task.CompletedTask);
+
+        _emailService
+            .Setup(e => e.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), true, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException(new string('E', 800)));
+
+        var req = new CreateEmailInvitationRequest
+        {
+            HeritageSiteId = 1,
+            RecipientEmail = "friend@example.com"
+        };
+
+        var result = await _sut.SendInviteAsync(1, req);
+
+        Assert.False(result.Success);
+        Assert.NotNull(saved);
+        Assert.NotNull(saved!.ErrorMessage);
+        Assert.Equal(500, saved.ErrorMessage!.Length);
     }
 }

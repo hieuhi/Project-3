@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button, Table, Tag, message } from "antd";
+import { ReloadOutlined } from "@ant-design/icons";
 import { getAuditLogs } from "../services/authService";
 
 function AuditLogsPage() {
@@ -71,10 +72,14 @@ function AuditLogsPage() {
   ];
 
   return (
-    <main className="admin-content">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-        <h2>Audit Logs</h2>
-        <Button onClick={loadLogs} loading={loading}>
+    <main className="admin-main">
+      <div className="page-heading">
+        <div>
+          <span className="page-kicker">SYSTEM MANAGEMENT</span>
+          <h1>Audit Logs</h1>
+          <p>Review recent administrative actions across the system</p>
+        </div>
+        <Button icon={<ReloadOutlined />} onClick={loadLogs} loading={loading}>
           Refresh
         </Button>
       </div>

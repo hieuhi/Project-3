@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import 'about_us_screen.dart';
+import 'change_password_screen.dart';
 import 'contact_us_screen.dart';
 import 'edit_profile_screen.dart';
 import 'login_screen.dart';
@@ -145,6 +146,16 @@ class ProfileScreen extends StatelessWidget {
                       context,
                       MaterialPageRoute(
                           builder: (_) => const EditProfileScreen()),
+                    ),
+                  ),
+                  const Divider(height: 1, color: Color(0xFFF0EAE0)),
+                  _menuTile(
+                    icon: Icons.lock_reset_outlined,
+                    title: 'Change Password',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const ChangePasswordScreen()),
                     ),
                   ),
                   const Divider(height: 1, color: Color(0xFFF0EAE0)),

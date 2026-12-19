@@ -28,14 +28,21 @@ public sealed class QueryService
     public async Task<(bool Success, string? Error, int? Id)> CreateAsync(int userId, CreateQueryRequest? req, CancellationToken ct = default)
     {
         if (req is null) return (false, "Request is required.", null);
-        if (string.IsNullOrWhiteSpace(req.Subject)) return (false, "Subject is required.", null);
-        if (string.IsNullOrWhiteSpace(req.Message)) return (false, "Message is required.", null);
+
+        var subject = (req.Subject ?? string.Empty).Trim();
+        var message = (req.Message ?? string.Empty).Trim();
+
+        if (string.IsNullOrWhiteSpace(subject)) return (false, "Subject is required.", null);
+        if (subject.Length < 3 || subject.Length > 200) return (false, "Subject must be between 3 and 200 characters.", null);
+
+        if (string.IsNullOrWhiteSpace(message)) return (false, "Message is required.", null);
+        if (message.Length < 10 || message.Length > 500) return (false, "Message must be between 10 and 500 characters.", null);
 
         var query = new Query
         {
             UserId = userId,
-            Subject = req.Subject.Trim(),
-            Message = req.Message.Trim(),
+            Subject = subject,
+            Message = message,
             Status = QueryStatus.Open,
             CreatedAt = DateTime.UtcNow
         };
@@ -48,8 +55,13 @@ public sealed class QueryService
 
     public async Task<(bool Success, string? Error)> ReplyAsync(int id, int adminId, ReplyQueryRequest? req, CancellationToken ct = default)
     {
-        if (req is null || string.IsNullOrWhiteSpace(req.ResponseText)) 
+        if (req is null) return (false, "Response text is required.");
+
+        var text = (req.ResponseText ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(text))
             return (false, "Response text is required.");
+        if (text.Length > 2000)
+            return (false, "Response text must not exceed 2000 characters.");
 
         var query = await _repo.GetByIdAsync(id, ct);
         if (query is null) return (false, "Query not found.");
@@ -58,7 +70,7 @@ public sealed class QueryService
         {
             QueryId = id,
             AdminUserId = adminId,
-            ResponseText = req.ResponseText.Trim(),
+            ResponseText = text,
             CreatedAt = DateTime.UtcNow
         };
 

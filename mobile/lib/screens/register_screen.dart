@@ -43,7 +43,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   void _submit() async {
-    if (_passwordController.text != _confirmPasswordController.text) {
+    final password = _passwordController.text;
+    if (password.length < 8 ||
+        password.length > 100 ||
+        !RegExp(r'[A-Za-z]').hasMatch(password) ||
+        !RegExp(r'[0-9]').hasMatch(password)) {
+      setState(() => _error =
+          'Password must be 8–100 characters with at least one letter and one number.');
+      return;
+    }
+    if (password != _confirmPasswordController.text) {
       setState(() => _error = 'Passwords do not match.');
       return;
     }
@@ -240,6 +249,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               decoration: _inputDecoration(
                                 'Password',
                                 Icons.lock_outline_rounded,
+                              ),
+                            ),
+                            const Padding(
+                              padding: EdgeInsets.only(top: 6, left: 4),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  'At least 8 characters with letters and numbers.',
+                                  style: TextStyle(
+                                      fontSize: 12, color: Color(0xFF6F655B)),
+                                ),
                               ),
                             ),
                             const SizedBox(height: 12),

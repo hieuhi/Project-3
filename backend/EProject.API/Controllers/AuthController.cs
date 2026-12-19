@@ -93,6 +93,18 @@ public class AuthController : ControllerBase
 
         SetAuthCookies(result.Token, refreshToken);
 
+        var isMobile = string.Equals(Request.Headers["X-Client-Type"].ToString(), "mobile", StringComparison.OrdinalIgnoreCase);
+        if (isMobile)
+        {
+            return Ok(new
+            {
+                message = "Login successful.",
+                token = result.Token,
+                refreshToken,
+                user = ToUserDto(result.User)
+            });
+        }
+
         return Ok(new
         {
             message = "Login successful.",
@@ -136,6 +148,18 @@ public class AuthController : ControllerBase
         }
 
         SetAuthCookies(result.AccessToken, result.RefreshToken);
+
+        var isMobile = string.Equals(Request.Headers["X-Client-Type"].ToString(), "mobile", StringComparison.OrdinalIgnoreCase);
+        if (isMobile)
+        {
+            return Ok(new
+            {
+                message = "Token refreshed.",
+                token = result.AccessToken,
+                refreshToken = result.RefreshToken,
+                user = ToUserDto(result.User)
+            });
+        }
 
         return Ok(new
         {

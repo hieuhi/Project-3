@@ -2,6 +2,7 @@ using System.Security.Claims;
 using EProject.Domain.Entities;
 using EProject.Infrastructure.Data;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace EProject.API.Filters;
 
@@ -12,16 +13,19 @@ public sealed class AdminAuditLogFilter : IAsyncActionFilter
         "POST", "PUT", "PATCH", "DELETE"
     };
 
-    private readonly AppDbContext _dbContext;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public AdminAuditLogFilter(AppDbContext dbContext)
+    public AdminAuditLogFilter(IServiceScopeFactory scopeFactory)
     {
-        _dbContext = dbContext;
+        _scopeFactory = scopeFactory;
     }
 
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         var executed = await next();
+
+        if (executed.Exception is not null && !executed.ExceptionHandled)
+            return;
 
         var http = context.HttpContext;
         if (!MutatingMethods.Contains(http.Request.Method))
@@ -44,7 +48,10 @@ public sealed class AdminAuditLogFilter : IAsyncActionFilter
             if (actionDisplay is not null && actionDisplay.Length > 200)
                 actionDisplay = actionDisplay[..200];
 
-            _dbContext.AuditLogs.Add(new AuditLog
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+            db.AuditLogs.Add(new AuditLog
             {
                 AdminUserId = adminUserId,
                 AdminUsername = adminUsername.Length > 100 ? adminUsername[..100] : adminUsername,
@@ -56,7 +63,7 @@ public sealed class AdminAuditLogFilter : IAsyncActionFilter
                 CreatedAtUtc = DateTime.UtcNow
             });
 
-            await _dbContext.SaveChangesAsync();
+            await db.SaveChangesAsync();
         }
         catch
         {

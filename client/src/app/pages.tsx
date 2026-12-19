@@ -893,8 +893,8 @@ export function RegisterPage() {
                 <label className="block"><span className="field-label">Full name</span><input className="field-control" name="fullName" type="text" required minLength={2} /></label>
                 <label className="block"><span className="field-label">Email</span><input className="field-control" name="email" type="email" required /></label>
                 <label className="block"><span className="field-label">Date of birth</span><input className="field-control" name="dateOfBirth" type="date" /></label>
-                <label className="block"><span className="field-label">Password</span><input className="field-control" name="password" type="password" required minLength={6} /></label>
-                <label className="block"><span className="field-label">Confirm password</span><input className="field-control" name="confirmPassword" type="password" required minLength={6} /></label>
+                <label className="block"><span className="field-label">Password</span><input className="field-control" name="password" type="password" required minLength={8} maxLength={100} autoComplete="new-password" /><span className="mt-1 block text-xs text-[#6f655b]">At least 8 characters with letters and numbers.</span></label>
+                <label className="block"><span className="field-label">Confirm password</span><input className="field-control" name="confirmPassword" type="password" required minLength={8} maxLength={100} autoComplete="new-password" /></label>
               </div>
             </div>
             <button className="primary-button w-full justify-center" disabled={state === 'submitting'}>{state === 'submitting' ? 'Registering...' : 'Create account'} <Icon name="arrow" /></button>
@@ -917,7 +917,7 @@ export function LoginPage() {
     const password = String(data.get('password') || '');
     try {
       const res = await login(username, password);
-      if (res.token) { navigate('/'); window.location.reload(); }
+      if (res.user || res.token) { navigate('/'); }
     } catch (err: any) { setErrorMsg(err.message || 'Sign in failed.'); setState('error'); }
   }
 
