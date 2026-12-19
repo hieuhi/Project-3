@@ -1,5 +1,6 @@
 using EProject.Application.Abstractions.Queries;
 using EProject.Domain.Entities;
+using EProject.Domain.Enums;
 using EProject.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -29,12 +30,25 @@ public sealed class QueryRepository : IQueryRepository
             .OrderByDescending(x => x.CreatedAt)
             .ToListAsync(ct);
 
-    public async Task AddAsync(Query query, CancellationToken ct = default) 
+    public Task<int> CountOpenByUserIdAsync(int userId, CancellationToken ct = default)
+        => _db.Queries.CountAsync(
+            x => x.UserId == userId &&
+                 (x.Status == QueryStatus.Open || x.Status == QueryStatus.InProgress),
+            ct);
+
+    public Task<bool> HasRecentDuplicateAsync(int userId, string message, DateTime sinceUtc, CancellationToken ct = default)
+        => _db.Queries.AnyAsync(
+            x => x.UserId == userId &&
+                 x.CreatedAt >= sinceUtc &&
+                 x.Message == message,
+            ct);
+
+    public async Task AddAsync(Query query, CancellationToken ct = default)
         => await _db.Queries.AddAsync(query, ct);
 
-    public async Task AddResponseAsync(QueryResponse response, CancellationToken ct = default) 
+    public async Task AddResponseAsync(QueryResponse response, CancellationToken ct = default)
         => await _db.QueryResponses.AddAsync(response, ct);
 
-    public Task SaveChangesAsync(CancellationToken ct = default) 
+    public Task SaveChangesAsync(CancellationToken ct = default)
         => _db.SaveChangesAsync(ct);
 }

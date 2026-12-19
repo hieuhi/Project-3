@@ -1,4 +1,5 @@
 using EProject.Application.Abstractions.Queries;
+using EProject.Application.Abstractions.Users;
 using EProject.Application.Queries;
 using EProject.Domain.Entities;
 using Moq;
@@ -8,11 +9,72 @@ namespace EProject.Tests;
 public class QueryServiceTests
 {
     private readonly Mock<IQueryRepository> _repo = new();
+    private readonly Mock<IUserRepository> _userRepo = new();
     private readonly QueryService _sut;
 
     public QueryServiceTests()
     {
-        _sut = new QueryService(_repo.Object);
+        _userRepo.Setup(r => r.GetByIdWithProfileAsync(1, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new User { Id = 1, IsActive = true, EmailVerified = true });
+        _sut = new QueryService(_repo.Object, _userRepo.Object);
+    }
+
+    [Fact]
+    public async Task CreateAsync_UnverifiedEmail_ReturnsError()
+    {
+        _userRepo.Setup(r => r.GetByIdWithProfileAsync(2, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new User { Id = 2, IsActive = true, EmailVerified = false });
+
+        var req = new CreateQueryRequest { Subject = "Heritage Site Information", Message = "What are the opening hours on weekends?" };
+        var result = await _sut.CreateAsync(2, req);
+
+        Assert.False(result.Success);
+        Assert.Contains("verify your email", result.Error);
+    }
+
+    [Fact]
+    public async Task CreateAsync_InvalidTopic_ReturnsError()
+    {
+        var req = new CreateQueryRequest { Subject = "Random Spam Topic", Message = "What are the opening hours on weekends?" };
+        var result = await _sut.CreateAsync(1, req);
+
+        Assert.False(result.Success);
+        Assert.Contains("valid heritage or event topic", result.Error);
+    }
+
+    [Fact]
+    public async Task CreateAsync_ContainsUrl_ReturnsError()
+    {
+        var req = new CreateQueryRequest { Subject = "Heritage Site Information", Message = "Visit https://evil.example for cheap tickets" };
+        var result = await _sut.CreateAsync(1, req);
+
+        Assert.False(result.Success);
+        Assert.Contains("Links", result.Error);
+    }
+
+    [Fact]
+    public async Task CreateAsync_MaxOpenQueriesReached_ReturnsError()
+    {
+        _repo.Setup(r => r.CountOpenByUserIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(5);
+
+        var req = new CreateQueryRequest { Subject = "Heritage Site Information", Message = "What are the opening hours on weekends?" };
+        var result = await _sut.CreateAsync(1, req);
+
+        Assert.False(result.Success);
+        Assert.Contains("5 pending questions", result.Error);
+    }
+
+    [Fact]
+    public async Task CreateAsync_RecentDuplicate_ReturnsError()
+    {
+        _repo.Setup(r => r.HasRecentDuplicateAsync(1, It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        var req = new CreateQueryRequest { Subject = "Heritage Site Information", Message = "What are the opening hours on weekends?" };
+        var result = await _sut.CreateAsync(1, req);
+
+        Assert.False(result.Success);
+        Assert.Contains("recently submitted", result.Error);
     }
 
     [Fact]

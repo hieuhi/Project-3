@@ -69,7 +69,7 @@ function QueriesPage() {
 
       return true;
     });
-  }, [data, searchText, statusFilter]);
+  }, [data, searchText, statusFilter, topicFilter]);
 
   function openReply(record) {
     setSelectedQuery(record);

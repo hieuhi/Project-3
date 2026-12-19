@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\EProject.Application\EProject.Application.csproj" />
+    <ProjectReference Include="..\EProject.Infrastructure\EProject.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

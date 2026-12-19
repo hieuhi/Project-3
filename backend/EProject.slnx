@@ -4,4 +4,5 @@
   <Project Path="EProject.Domain/EProject.Domain.csproj" />
   <Project Path="EProject.Infrastructure/EProject.Infrastructure.csproj" />
   <Project Path="EProject.Tests/EProject.Tests.csproj" />
+  <Project Path="EProject.IntegrationTests/EProject.IntegrationTests.csproj" />
 </Solution>

@@ -653,8 +653,8 @@ export function EventDetailPage() {
               ) : (
                 <form onSubmit={registerInterest} className="space-y-4">
                   {regState === 'error' && <div className="text-sm text-[#a3412f] bg-[#f5e4df] p-3 border border-[#a3412f]">{regMsg}</div>}
-                  <label className="block"><span className="field-label">Phone number</span><input className="field-control" name="phone" required placeholder="0987654321" /></label>
-                  <label className="block"><span className="field-label">Message (Optional)</span><textarea className="field-control" name="message" rows={3} placeholder="I would like to join..." /></label>
+                  <label className="block"><span className="field-label">Phone number</span><input className="field-control" name="phone" type="tel" required minLength={8} maxLength={20} placeholder="0987654321" /></label>
+                  <label className="block"><span className="field-label">Message (Optional)</span><textarea className="field-control" name="message" rows={3} maxLength={1000} placeholder="I would like to join..." /></label>
                   <button className="primary-button w-full justify-center" disabled={regState === 'submitting'}>{regState === 'submitting' ? 'Submitting...' : 'Confirm registration'} <Icon name="arrow" /></button>
                 </form>
               )}

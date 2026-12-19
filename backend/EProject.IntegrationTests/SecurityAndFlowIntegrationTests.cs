@@ -1,0 +1,221 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
+
+namespace EProject.IntegrationTests;
+
+public class SecurityAndFlowIntegrationTests : IClassFixture<CustomWebApplicationFactory>
+{
+    private readonly CustomWebApplicationFactory _factory;
+
+    public SecurityAndFlowIntegrationTests(CustomWebApplicationFactory factory)
+    {
+        _factory = factory;
+    }
+
+    private HttpClient CreateClientWithIp(string ip, bool handleCookies = false)
+    {
+        var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            HandleCookies = handleCookies,
+            AllowAutoRedirect = false
+        });
+        client.DefaultRequestHeaders.Add("X-Forwarded-For", ip);
+        return client;
+    }
+
+    private static async Task<(string Token, string? RefreshToken)> LoginAsync(HttpClient client, string username, string password, bool isMobile = false)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Post, "/api/Auth/login")
+        {
+            Content = JsonContent.Create(new { username, password })
+        };
+        req.Headers.Add("X-Requested-With", "HeritageTrail");
+        if (isMobile) req.Headers.Add("X-Client-Type", "mobile");
+
+        var res = await client.SendAsync(req);
+        res.EnsureSuccessStatusCode();
+        var json = await res.Content.ReadFromJsonAsync<JsonElement>();
+        var token = json.GetProperty("token").GetString()!;
+        var refresh = json.TryGetProperty("refreshToken", out var rt) ? rt.GetString() : null;
+        return (token, refresh);
+    }
+
+    [Fact]
+    public async Task SecurityHeaders_ArePresentOnApiResponses()
+    {
+        var client = CreateClientWithIp("10.0.0.1");
+        var res = await client.GetAsync("/api/categories");
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal("nosniff", res.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.Equal("DENY", res.Headers.GetValues("X-Frame-Options").Single());
+        Assert.Contains("default-src 'none'", res.Headers.GetValues("Content-Security-Policy").Single());
+    }
+
+    [Fact]
+    public async Task AuthLifecycle_CookieRefreshAndLogoutRevokesJwtImmediately()
+    {
+        var client = CreateClientWithIp("10.0.0.2", handleCookies: true);
+        var (token, _) = await LoginAsync(client, "alice", "Alice@12345");
+
+        // /me succeeds with cookie
+        var meRes = await client.GetAsync("/api/Auth/me");
+        Assert.Equal(HttpStatusCode.OK, meRes.StatusCode);
+
+        // Logout with CSRF header revokes token version immediately
+        using var logoutReq = new HttpRequestMessage(HttpMethod.Post, "/api/Auth/logout");
+        logoutReq.Headers.Add("X-Requested-With", "HeritageTrail");
+        var logoutRes = await client.SendAsync(logoutReq);
+        Assert.Equal(HttpStatusCode.OK, logoutRes.StatusCode);
+
+        // Old Bearer JWT is now immediately rejected
+        var bareClient = CreateClientWithIp("10.0.0.3");
+        bareClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var revokedRes = await bareClient.GetAsync("/api/Auth/me");
+        Assert.Equal(HttpStatusCode.Unauthorized, revokedRes.StatusCode);
+    }
+
+    [Fact]
+    public async Task CsrfProtection_BlocksCookieMutationWithoutHeader()
+    {
+        var client = CreateClientWithIp("10.0.0.4", handleCookies: true);
+        await LoginAsync(client, "alice", "Alice@12345");
+
+        var res = await client.PostAsJsonAsync("/api/queries", new
+        {
+            subject = "Heritage Site Information",
+            message = "What time does the temple open on Sunday?"
+        });
+
+        Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task Rbac_EnforcesAdminOnlyAndAuthenticatedEndpoints()
+    {
+        var anon = CreateClientWithIp("10.0.0.5");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anon.GetAsync("/api/Auth/me")).StatusCode);
+
+        var (aliceToken, _) = await LoginAsync(anon, "alice", "Alice@12345");
+        anon.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", aliceToken);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await anon.GetAsync("/api/Admin/audit-logs")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await anon.GetAsync("/api/members")).StatusCode);
+    }
+
+    [Fact]
+    public async Task QueriesAndEvents_EnforceEmailVerificationTopicWhitelistAndDuplicateCheck()
+    {
+        // Unverified user bob is blocked
+        var bobClient = CreateClientWithIp("10.0.0.6");
+        var (bobToken, _) = await LoginAsync(bobClient, "bob", "Bob@12345");
+        bobClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", bobToken);
+
+        var bobQuery = await bobClient.PostAsJsonAsync("/api/queries", new
+        {
+            subject = "Heritage Site Information",
+            message = "Can I visit the temple this weekend?"
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, bobQuery.StatusCode);
+
+        var bobEvent = await bobClient.PostAsJsonAsync("/api/programme-interests", new
+        {
+            programmeId = 1,
+            phoneNumber = "0912345678"
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, bobEvent.StatusCode);
+
+        // Verified user alice: invalid topic & link spam rejected, valid succeeds
+        var aliceClient = CreateClientWithIp("10.0.0.7");
+        var (aliceToken, _) = await LoginAsync(aliceClient, "alice", "Alice@12345");
+        aliceClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", aliceToken);
+
+        var badTopic = await aliceClient.PostAsJsonAsync("/api/queries", new
+        {
+            subject = "Buy Cheap Watch",
+            message = "Check out my special offer today!"
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, badTopic.StatusCode);
+
+        var linkSpam = await aliceClient.PostAsJsonAsync("/api/queries", new
+        {
+            subject = "Heritage Site Information",
+            message = "Please click https://evil.example for info"
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, linkSpam.StatusCode);
+
+        var okQuery = await aliceClient.PostAsJsonAsync("/api/queries", new
+        {
+            subject = "Heritage Site Information",
+            message = "What are the opening hours on weekends?"
+        });
+        Assert.Equal(HttpStatusCode.OK, okQuery.StatusCode);
+
+        // Valid event registration then duplicate blocked
+        var okEvent = await aliceClient.PostAsJsonAsync("/api/programme-interests", new
+        {
+            programmeId = 1,
+            phoneNumber = "0912345678",
+            message = "Looking forward to joining!"
+        });
+        Assert.Equal(HttpStatusCode.OK, okEvent.StatusCode);
+
+        var dupEvent = await aliceClient.PostAsJsonAsync("/api/programme-interests", new
+        {
+            programmeId = 1,
+            phoneNumber = "0912345678"
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, dupEvent.StatusCode);
+    }
+
+    [Fact]
+    public async Task AdminAuditLog_AndMemberLock_WorkEndToEnd()
+    {
+        var adminClient = CreateClientWithIp("10.0.0.8");
+        var (adminToken, _) = await LoginAsync(adminClient, "admin", "Admin@123456");
+        adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+
+        var createCat = await adminClient.PostAsJsonAsync("/api/categories", new
+        {
+            name = "Museums",
+            slug = "museums",
+            description = "National museums"
+        });
+        Assert.Equal(HttpStatusCode.Created, createCat.StatusCode);
+
+        var logs = await adminClient.GetFromJsonAsync<JsonElement>("/api/Admin/audit-logs?take=10");
+        Assert.True(logs.GetArrayLength() >= 1);
+
+        // Lock charlie and verify his JWT is immediately rejected
+        var charlieClient = CreateClientWithIp("10.0.0.9");
+        var (charlieToken, _) = await LoginAsync(charlieClient, "charlie", "Charlie@123");
+        charlieClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", charlieToken);
+
+        var members = await adminClient.GetFromJsonAsync<JsonElement>("/api/members");
+        var charlieId = members.EnumerateArray().First(m => m.GetProperty("username").GetString() == "charlie").GetProperty("id").GetInt32();
+
+        var lockRes = await adminClient.PutAsJsonAsync($"/api/members/{charlieId}/status", new { isActive = false });
+        Assert.Equal(HttpStatusCode.OK, lockRes.StatusCode);
+
+        var charlieAfterLock = await charlieClient.GetAsync("/api/Auth/me");
+        Assert.Equal(HttpStatusCode.Unauthorized, charlieAfterLock.StatusCode);
+    }
+
+    [Fact]
+    public async Task RateLimit_AuthEndpointReturns429AfterBurst()
+    {
+        var client = CreateClientWithIp("10.0.0.99");
+        HttpStatusCode? lastStatus = null;
+        for (int i = 0; i < 12; i++)
+        {
+            var res = await client.PostAsJsonAsync("/api/Auth/login", new { username = "nobody", password = "wrong" });
+            lastStatus = res.StatusCode;
+            if (lastStatus == HttpStatusCode.TooManyRequests) break;
+        }
+        Assert.Equal(HttpStatusCode.TooManyRequests, lastStatus);
+    }
+}

@@ -8,7 +8,9 @@ import 'package:mobile/models/gallery_item.dart';
 import 'package:mobile/models/heritage_site.dart';
 import 'package:mobile/models/programme.dart';
 import 'package:mobile/providers/auth_provider.dart';
+import 'package:mobile/screens/change_password_screen.dart';
 import 'package:mobile/screens/contact_us_screen.dart';
+import 'package:mobile/screens/forgot_password_screen.dart';
 import 'package:mobile/screens/login_screen.dart';
 import 'package:mobile/screens/register_screen.dart';
 import 'package:mobile/services/api_service.dart';
@@ -147,6 +149,55 @@ void main() {
       expect(find.text('Heritage Site Information'), findsOneWidget);
       expect(find.text('0/500'), findsOneWidget);
       expect(find.text('SEND QUESTION'), findsOneWidget);
+    });
+
+    testWidgets('ForgotPasswordScreen validates invalid email', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(home: ForgotPasswordScreen()),
+      );
+      expect(find.text('Forgot Password'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'invalid-email');
+      await tester.tap(find.text('SEND RESET LINK'));
+      await tester.pump();
+      expect(find.text('Please enter a valid email address.'), findsOneWidget);
+    });
+
+    testWidgets('ChangePasswordScreen validates weak new password', (tester) async {
+      await tester.pumpWidget(
+        ChangeNotifierProvider(
+          create: (_) => AuthProvider(),
+          child: const MaterialApp(home: ChangePasswordScreen()),
+        ),
+      );
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), 'OldPass123');
+      await tester.enterText(fields.at(1), 'weak');
+      await tester.enterText(fields.at(2), 'weak');
+      await tester.tap(find.text('UPDATE PASSWORD'));
+      await tester.pump();
+      expect(
+        find.text(
+            'New password must be 8–100 characters with at least one letter and one number.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('RegisterScreen rejects weak password before submit',
+        (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(home: RegisterScreen()),
+      );
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(3), '12345');
+      await tester.enterText(fields.at(4), '12345');
+      await tester.ensureVisible(find.text('SIGN UP'));
+      await tester.tap(find.text('SIGN UP'));
+      await tester.pump();
+      expect(
+        find.text(
+            'Password must be 8–100 characters with at least one letter and one number.'),
+        findsOneWidget,
+      );
     });
   });
 }
