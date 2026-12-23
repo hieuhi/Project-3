@@ -16,6 +16,7 @@ public sealed class QueryRepository : IQueryRepository
             .Include(x => x.User)
             .Include(x => x.Responses).ThenInclude(r => r.AdminUser)
             .OrderByDescending(x => x.CreatedAt)
+            .Take(500)
             .ToListAsync(ct);
 
     public Task<Query?> GetByIdAsync(int id, CancellationToken ct = default)
@@ -28,6 +29,7 @@ public sealed class QueryRepository : IQueryRepository
             .Include(x => x.Responses).ThenInclude(r => r.AdminUser)
             .Where(x => x.UserId == userId)
             .OrderByDescending(x => x.CreatedAt)
+            .Take(500)
             .ToListAsync(ct);
 
     public Task<int> CountOpenByUserIdAsync(int userId, CancellationToken ct = default)

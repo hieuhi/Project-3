@@ -391,9 +391,7 @@ public sealed class HeritageSiteService
 
     private static bool IsHttpOrHttpsOrRelative(string url)
     {
-        return url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
-            || url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
-            || url.StartsWith("/", StringComparison.Ordinal);
+        return SafeUrlValidator.IsValidImageUrl(url);
     }
 
     private static HeritageSiteListItemDto MapToListDto(HeritageSite site)

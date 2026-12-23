@@ -68,7 +68,11 @@ async function runPool({ name, endpoints, concurrency, durationMs, headers = {} 
 async function loginAdmin() {
   const res = await fetch(`${BASE_URL}/api/Auth/login`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'HeritageTrail' },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'HeritageTrail',
+      'X-Client-Type': 'mobile',
+    },
     body: JSON.stringify({ username: ADMIN_USERNAME, password: ADMIN_PASSWORD }),
   });
   if (!res.ok) throw new Error(`Admin login failed (${res.status})`);

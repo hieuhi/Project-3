@@ -1,26 +1,34 @@
 using System.Net;
 using System.Net.Mail;
+using System.Text.RegularExpressions;
 using EProject.Application.Abstractions.Email;
 using EProject.Application.Abstractions.HeritageSites;
 using EProject.Application.Abstractions.Interactions;
+using EProject.Application.Abstractions.Users;
 using EProject.Domain.Entities;
 
 namespace EProject.Application.Interactions;
 
 public sealed class EmailInvitationService
 {
+    private static readonly Regex UrlRegex = new(@"(https?://|www\.)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex ControlCharRegex = new(@"[\x00-\x08\x0B\x0C\x0E-\x1F]", RegexOptions.Compiled);
+
     private readonly IEmailInvitationRepository _repo;
     private readonly IEmailService _emailService;
     private readonly IHeritageSiteRepository _siteRepo;
+    private readonly IUserRepository _userRepo;
 
     public EmailInvitationService(
         IEmailInvitationRepository repo,
         IEmailService emailService,
-        IHeritageSiteRepository siteRepo)
+        IHeritageSiteRepository siteRepo,
+        IUserRepository userRepo)
     {
         _repo = repo;
         _emailService = emailService;
         _siteRepo = siteRepo;
+        _userRepo = userRepo;
     }
 
     public async Task<(bool Success, string? Error)> SendInviteAsync(int userId, CreateEmailInvitationRequest? req, CancellationToken ct = default)
@@ -30,6 +38,12 @@ public sealed class EmailInvitationService
 
         if (req.HeritageSiteId <= 0)
             return (false, "Invalid heritage site.");
+
+        var sender = await _userRepo.GetByIdWithProfileAsync(userId, ct);
+        if (sender is null || !sender.IsActive)
+            return (false, "Account is not active.");
+        if (!sender.EmailVerified)
+            return (false, "Please verify your email address before sending invitations.");
 
         var recipientEmail = req.RecipientEmail.Trim();
         try
@@ -49,8 +63,13 @@ public sealed class EmailInvitationService
         if (recipientName is not null && recipientName.Length > 150)
             return (false, "Recipient name must not exceed 150 characters.");
 
-        if (personalMessage is not null && personalMessage.Length > 1000)
-            return (false, "Personal message must not exceed 1000 characters.");
+        if (personalMessage is not null)
+        {
+            if (personalMessage.Length > 1000)
+                return (false, "Personal message must not exceed 1000 characters.");
+            if (UrlRegex.IsMatch(personalMessage) || ControlCharRegex.IsMatch(personalMessage))
+                return (false, "Links and invalid characters are not allowed in personal messages.");
+        }
 
         var site = await _siteRepo.GetByIdAsync(req.HeritageSiteId, includeImages: false, ct);
         if (site is null || !site.IsActive)

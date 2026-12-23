@@ -1,5 +1,6 @@
 ﻿using EProject.Application.Abstractions.Programmes;
 using EProject.Application.Abstractions.Security;
+using EProject.Application.Common;
 using EProject.Domain.Entities;
 using EProject.Domain.Enums;
 
@@ -36,6 +37,10 @@ public sealed class ProgrammeService
         if (req.StartDate == default) return (false, "Start date is required.", null);
         if (req.EndDate.HasValue && req.EndDate.Value < req.StartDate) return (false, "End date must be after start date.", null);
 
+        var coverUrl = string.IsNullOrWhiteSpace(req.CoverImageUrl) ? null : req.CoverImageUrl.Trim();
+        if (coverUrl is not null && !SafeUrlValidator.IsValidImageUrl(coverUrl))
+            return (false, "Cover image URL must be an http(s) URL or a /uploads/ path.", null);
+
         if (await _repo.ExistsBySlugAsync(slug, null, ct)) return (false, "Slug already in use.", null);
 
         var item = new Programme
@@ -47,7 +52,7 @@ public sealed class ProgrammeService
             Location = req.Location?.Trim(),
             StartDate = req.StartDate,
             EndDate = req.EndDate,
-            CoverImageUrl = req.CoverImageUrl?.Trim(),
+            CoverImageUrl = coverUrl,
             MinAge = req.MinAge,
             IsFree = req.IsFree,
             MaxParticipants = req.MaxParticipants,
@@ -74,6 +79,10 @@ public sealed class ProgrammeService
         if (req.StartDate == default) return (false, "Start date is required.");
         if (req.EndDate.HasValue && req.EndDate.Value < req.StartDate) return (false, "End date must be after start date.");
 
+        var coverUrl = string.IsNullOrWhiteSpace(req.CoverImageUrl) ? null : req.CoverImageUrl.Trim();
+        if (coverUrl is not null && !SafeUrlValidator.IsValidImageUrl(coverUrl))
+            return (false, "Cover image URL must be an http(s) URL or a /uploads/ path.");
+
         item.Title = title;
         item.ShortDescription = req.ShortDescription?.Trim();
         item.FullDescription = fullDesc;
@@ -81,7 +90,7 @@ public sealed class ProgrammeService
         item.Location = req.Location?.Trim();
         item.StartDate = req.StartDate;
         item.EndDate = req.EndDate;
-        item.CoverImageUrl = req.CoverImageUrl?.Trim();
+        item.CoverImageUrl = coverUrl;
         item.MinAge = req.MinAge;
         item.IsFree = req.IsFree;
         item.MaxParticipants = req.MaxParticipants;

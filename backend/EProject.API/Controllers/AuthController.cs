@@ -108,7 +108,6 @@ public class AuthController : ControllerBase
         return Ok(new
         {
             message = "Login successful.",
-            token = result.Token,
             user = ToUserDto(result.User)
         });
     }
@@ -164,7 +163,6 @@ public class AuthController : ControllerBase
         return Ok(new
         {
             message = "Token refreshed.",
-            token = result.AccessToken,
             user = ToUserDto(result.User)
         });
     }

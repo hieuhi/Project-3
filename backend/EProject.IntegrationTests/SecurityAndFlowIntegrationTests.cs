@@ -27,7 +27,7 @@ public class SecurityAndFlowIntegrationTests : IClassFixture<CustomWebApplicatio
         return client;
     }
 
-    private static async Task<(string Token, string? RefreshToken)> LoginAsync(HttpClient client, string username, string password, bool isMobile = false)
+    private static async Task<(string? Token, string? RefreshToken)> LoginAsync(HttpClient client, string username, string password, bool isMobile = false)
     {
         using var req = new HttpRequestMessage(HttpMethod.Post, "/api/Auth/login")
         {
@@ -39,7 +39,7 @@ public class SecurityAndFlowIntegrationTests : IClassFixture<CustomWebApplicatio
         var res = await client.SendAsync(req);
         res.EnsureSuccessStatusCode();
         var json = await res.Content.ReadFromJsonAsync<JsonElement>();
-        var token = json.GetProperty("token").GetString()!;
+        var token = json.TryGetProperty("token", out var tk) ? tk.GetString() : null;
         var refresh = json.TryGetProperty("refreshToken", out var rt) ? rt.GetString() : null;
         return (token, refresh);
     }
@@ -57,25 +57,33 @@ public class SecurityAndFlowIntegrationTests : IClassFixture<CustomWebApplicatio
     }
 
     [Fact]
-    public async Task AuthLifecycle_CookieRefreshAndLogoutRevokesJwtImmediately()
+    public async Task AuthLifecycle_WebHidesTokenAndLogoutRevokesJwtImmediately()
     {
-        var client = CreateClientWithIp("10.0.0.2", handleCookies: true);
-        var (token, _) = await LoginAsync(client, "alice", "Alice@12345");
+        // Web login sets HttpOnly cookies and does NOT leak raw JWT in JSON
+        var webClient = CreateClientWithIp("10.0.0.2", handleCookies: true);
+        var (webToken, webRefresh) = await LoginAsync(webClient, "alice", "Alice@12345", isMobile: false);
+        Assert.Null(webToken);
+        Assert.Null(webRefresh);
+
+        // Mobile login returns Bearer token and refreshToken
+        var mobileClient = CreateClientWithIp("10.0.0.3");
+        var (mobileToken, mobileRefresh) = await LoginAsync(mobileClient, "alice", "Alice@12345", isMobile: true);
+        Assert.False(string.IsNullOrEmpty(mobileToken));
+        Assert.False(string.IsNullOrEmpty(mobileRefresh));
 
         // /me succeeds with cookie
-        var meRes = await client.GetAsync("/api/Auth/me");
+        var meRes = await webClient.GetAsync("/api/Auth/me");
         Assert.Equal(HttpStatusCode.OK, meRes.StatusCode);
 
         // Logout with CSRF header revokes token version immediately
         using var logoutReq = new HttpRequestMessage(HttpMethod.Post, "/api/Auth/logout");
         logoutReq.Headers.Add("X-Requested-With", "HeritageTrail");
-        var logoutRes = await client.SendAsync(logoutReq);
+        var logoutRes = await webClient.SendAsync(logoutReq);
         Assert.Equal(HttpStatusCode.OK, logoutRes.StatusCode);
 
         // Old Bearer JWT is now immediately rejected
-        var bareClient = CreateClientWithIp("10.0.0.3");
-        bareClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        var revokedRes = await bareClient.GetAsync("/api/Auth/me");
+        mobileClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", mobileToken);
+        var revokedRes = await mobileClient.GetAsync("/api/Auth/me");
         Assert.Equal(HttpStatusCode.Unauthorized, revokedRes.StatusCode);
     }
 
@@ -83,7 +91,7 @@ public class SecurityAndFlowIntegrationTests : IClassFixture<CustomWebApplicatio
     public async Task CsrfProtection_BlocksCookieMutationWithoutHeader()
     {
         var client = CreateClientWithIp("10.0.0.4", handleCookies: true);
-        await LoginAsync(client, "alice", "Alice@12345");
+        await LoginAsync(client, "alice", "Alice@12345", isMobile: false);
 
         var res = await client.PostAsJsonAsync("/api/queries", new
         {
@@ -100,7 +108,7 @@ public class SecurityAndFlowIntegrationTests : IClassFixture<CustomWebApplicatio
         var anon = CreateClientWithIp("10.0.0.5");
         Assert.Equal(HttpStatusCode.Unauthorized, (await anon.GetAsync("/api/Auth/me")).StatusCode);
 
-        var (aliceToken, _) = await LoginAsync(anon, "alice", "Alice@12345");
+        var (aliceToken, _) = await LoginAsync(anon, "alice", "Alice@12345", isMobile: true);
         anon.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", aliceToken);
 
         Assert.Equal(HttpStatusCode.Forbidden, (await anon.GetAsync("/api/Admin/audit-logs")).StatusCode);
@@ -112,7 +120,7 @@ public class SecurityAndFlowIntegrationTests : IClassFixture<CustomWebApplicatio
     {
         // Unverified user bob is blocked
         var bobClient = CreateClientWithIp("10.0.0.6");
-        var (bobToken, _) = await LoginAsync(bobClient, "bob", "Bob@12345");
+        var (bobToken, _) = await LoginAsync(bobClient, "bob", "Bob@12345", isMobile: true);
         bobClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", bobToken);
 
         var bobQuery = await bobClient.PostAsJsonAsync("/api/queries", new
@@ -129,9 +137,16 @@ public class SecurityAndFlowIntegrationTests : IClassFixture<CustomWebApplicatio
         });
         Assert.Equal(HttpStatusCode.BadRequest, bobEvent.StatusCode);
 
+        var bobInvite = await bobClient.PostAsJsonAsync("/api/email-invitations", new
+        {
+            heritageSiteId = 1,
+            recipientEmail = "friend@example.com"
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, bobInvite.StatusCode);
+
         // Verified user alice: invalid topic & link spam rejected, valid succeeds
         var aliceClient = CreateClientWithIp("10.0.0.7");
-        var (aliceToken, _) = await LoginAsync(aliceClient, "alice", "Alice@12345");
+        var (aliceToken, _) = await LoginAsync(aliceClient, "alice", "Alice@12345", isMobile: true);
         aliceClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", aliceToken);
 
         var badTopic = await aliceClient.PostAsJsonAsync("/api/queries", new
@@ -176,7 +191,7 @@ public class SecurityAndFlowIntegrationTests : IClassFixture<CustomWebApplicatio
     public async Task AdminAuditLog_AndMemberLock_WorkEndToEnd()
     {
         var adminClient = CreateClientWithIp("10.0.0.8");
-        var (adminToken, _) = await LoginAsync(adminClient, "admin", "Admin@123456");
+        var (adminToken, _) = await LoginAsync(adminClient, "admin", "Admin@123456", isMobile: true);
         adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
 
         var createCat = await adminClient.PostAsJsonAsync("/api/categories", new
@@ -192,7 +207,7 @@ public class SecurityAndFlowIntegrationTests : IClassFixture<CustomWebApplicatio
 
         // Lock charlie and verify his JWT is immediately rejected
         var charlieClient = CreateClientWithIp("10.0.0.9");
-        var (charlieToken, _) = await LoginAsync(charlieClient, "charlie", "Charlie@123");
+        var (charlieToken, _) = await LoginAsync(charlieClient, "charlie", "Charlie@123", isMobile: true);
         charlieClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", charlieToken);
 
         var members = await adminClient.GetFromJsonAsync<JsonElement>("/api/members");

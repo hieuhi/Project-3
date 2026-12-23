@@ -11,7 +11,7 @@ public sealed class ProgrammeRepository : IProgrammeRepository
     public ProgrammeRepository(AppDbContext db) => _db = db;
 
     public async Task<IReadOnlyList<Programme>> GetAllAsync(CancellationToken ct = default)
-        => await _db.Programmes.OrderByDescending(x => x.StartDate).ToListAsync(ct);
+        => await _db.Programmes.OrderByDescending(x => x.StartDate).Take(500).ToListAsync(ct);
 
     public Task<Programme?> GetByIdAsync(int id, CancellationToken ct = default)
         => _db.Programmes.FirstOrDefaultAsync(x => x.Id == id, ct);

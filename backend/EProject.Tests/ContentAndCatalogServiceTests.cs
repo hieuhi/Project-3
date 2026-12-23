@@ -81,6 +81,48 @@ public class ContentAndCatalogServiceTests
     }
 
     [Fact]
+    public async Task GalleryCreateAsync_UnsafeImageUrl_ReturnsError()
+    {
+        var repo = new Mock<IGalleryRepository>();
+        var sut = new GalleryService(repo.Object);
+
+        var jsRes = await sut.CreateAsync(new CreateGalleryImageRequest { ImageUrl = "javascript:alert(1)" });
+        var dataRes = await sut.CreateAsync(new CreateGalleryImageRequest { ImageUrl = "data:image/svg+xml,<svg/>" });
+
+        Assert.False(jsRes.Success);
+        Assert.False(dataRes.Success);
+    }
+
+    [Fact]
+    public async Task ProgrammeCreateAsync_UnsafeCoverUrl_ReturnsError()
+    {
+        var repo = new Mock<IProgrammeRepository>();
+        var sut = new ProgrammeService(repo.Object, _sanitizer.Object);
+
+        var res = await sut.CreateAsync(new CreateProgrammeRequest
+        {
+            Title = "Bad Cover",
+            Slug = "bad-cover",
+            FullDescription = "<p>Desc</p>",
+            StartDate = DateTime.UtcNow.AddDays(5),
+            CoverImageUrl = "javascript:alert(1)"
+        });
+
+        Assert.False(res.Success);
+    }
+
+    [Fact]
+    public async Task OtherLocationAddImageAsync_UnsafeImageUrl_ReturnsError()
+    {
+        var repo = new Mock<IOtherLocationRepository>();
+        var sut = new OtherLocationService(repo.Object, _sanitizer.Object);
+
+        var res = await sut.AddImageAsync(1, new AddOtherLocationImageRequest { ImageUrl = "javascript:alert(1)" });
+
+        Assert.False(res.Success);
+    }
+
+    [Fact]
     public async Task GalleryCreateAsync_ValidRequest_Succeeds()
     {
         var repo = new Mock<IGalleryRepository>();

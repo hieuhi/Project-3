@@ -1,4 +1,5 @@
 using EProject.Application.Abstractions.Gallery;
+using EProject.Application.Common;
 using EProject.Domain.Entities;
 
 namespace EProject.Application.Gallery;
@@ -27,6 +28,10 @@ public sealed class GalleryService
         if (req is null || string.IsNullOrWhiteSpace(req.ImageUrl))
             return (false, "Image URL is required.", null);
 
+        var imageUrl = req.ImageUrl.Trim();
+        if (!SafeUrlValidator.IsValidImageUrl(imageUrl))
+            return (false, "Image URL must be an http(s) URL or a /uploads/ path.", null);
+
         // If DisplayOrder is not provided, automatically use the highest order + 1
         int finalOrder = req.DisplayOrder ?? 0;
         if (req.DisplayOrder == null)
@@ -37,7 +42,7 @@ public sealed class GalleryService
 
         var item = new GalleryImage
         {
-            ImageUrl = req.ImageUrl.Trim(),
+            ImageUrl = imageUrl,
             Caption = req.Caption?.Trim(),
             DisplayOrder = finalOrder,
             IsActive = true,

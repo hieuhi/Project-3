@@ -1,4 +1,5 @@
-﻿using System.Text.RegularExpressions;
+﻿using System.Collections.Concurrent;
+using System.Text.RegularExpressions;
 using EProject.Application.Abstractions.Interactions;
 using EProject.Application.Abstractions.Programmes;
 using EProject.Application.Abstractions.Users;
@@ -10,6 +11,7 @@ namespace EProject.Application.Interactions;
 
 public sealed class ProgrammeInterestService
 {
+    private static readonly ConcurrentDictionary<int, SemaphoreSlim> ProgrammeLocks = new();
     private static readonly Regex PhoneRegex = new(@"^[0-9+\-\s()]{8,20}$", RegexOptions.Compiled);
     private static readonly Regex UrlRegex = new(@"(https?://|www\.)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex ControlCharRegex = new(@"[\x00-\x08\x0B\x0C\x0E-\x1F]", RegexOptions.Compiled);
@@ -66,19 +68,7 @@ public sealed class ProgrammeInterestService
             return (false, "This programme has already ended and cannot be registered for.");
         }
 
-        // 1. Check duplicate registration
-        if (await _repo.ExistsAsync(req.ProgrammeId, userId, ct))
-            return (false, "You have already registered for this programme.");
-
-        // 2. Check participant limit
-        if (programme.MaxParticipants.HasValue)
-        {
-            var currentApprovedCount = await _repo.CountApprovedByProgrammeIdAsync(req.ProgrammeId, ct);
-            if (currentApprovedCount >= programme.MaxParticipants.Value)
-                return (false, "The programme has reached its maximum number of participants.");
-        }
-
-        // 3. Check age requirement
+        // 3. Check age requirement (outside lock)
         if (programme.MinAge.HasValue)
         {
             if (user.Profile?.DateOfBirth == null)
@@ -91,29 +81,51 @@ public sealed class ProgrammeInterestService
                 return (false, $"You must be at least {programme.MinAge.Value} years old to join this programme.");
         }
 
-        // 4. Create registration and auto-approve (Approved)
-        var interest = new ProgrammeInterest
-        {
-            ProgrammeId = req.ProgrammeId,
-            UserId = userId,
-            PhoneNumber = phone,
-            Message = msg,
-            Status = ProgrammeInterestStatus.Approved,
-            CreatedAt = DateTime.UtcNow,
-            ProcessedAt = DateTime.UtcNow
-        };
-
-        await _repo.AddAsync(interest, ct);
+        // Serialize duplicate & capacity check + insert per programme to prevent overselling MaxParticipants
+        var gate = ProgrammeLocks.GetOrAdd(req.ProgrammeId, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(ct);
         try
         {
-            await _repo.SaveChangesAsync(ct);
-        }
-        catch (DuplicateResourceException)
-        {
-            return (false, "You have already registered for this programme.");
-        }
+            // 1. Check duplicate registration
+            if (await _repo.ExistsAsync(req.ProgrammeId, userId, ct))
+                return (false, "You have already registered for this programme.");
 
-        return (true, null);
+            // 2. Check participant limit
+            if (programme.MaxParticipants.HasValue)
+            {
+                var currentApprovedCount = await _repo.CountApprovedByProgrammeIdAsync(req.ProgrammeId, ct);
+                if (currentApprovedCount >= programme.MaxParticipants.Value)
+                    return (false, "The programme has reached its maximum number of participants.");
+            }
+
+            // 4. Create registration and auto-approve (Approved)
+            var interest = new ProgrammeInterest
+            {
+                ProgrammeId = req.ProgrammeId,
+                UserId = userId,
+                PhoneNumber = phone,
+                Message = msg,
+                Status = ProgrammeInterestStatus.Approved,
+                CreatedAt = DateTime.UtcNow,
+                ProcessedAt = DateTime.UtcNow
+            };
+
+            await _repo.AddAsync(interest, ct);
+            try
+            {
+                await _repo.SaveChangesAsync(ct);
+            }
+            catch (DuplicateResourceException)
+            {
+                return (false, "You have already registered for this programme.");
+            }
+
+            return (true, null);
+        }
+        finally
+        {
+            gate.Release();
+        }
     }
 
     public async Task<IReadOnlyList<ProgrammeInterestAdminDto>> GetAllAsync(CancellationToken ct = default)

@@ -1,6 +1,7 @@
 using EProject.Application.Abstractions.Email;
 using EProject.Application.Abstractions.HeritageSites;
 using EProject.Application.Abstractions.Interactions;
+using EProject.Application.Abstractions.Users;
 using EProject.Application.Interactions;
 using EProject.Domain.Entities;
 using Moq;
@@ -12,13 +13,53 @@ public class EmailInvitationServiceTests
     private readonly Mock<IEmailInvitationRepository> _repo = new();
     private readonly Mock<IEmailService> _emailService = new();
     private readonly Mock<IHeritageSiteRepository> _siteRepo = new();
+    private readonly Mock<IUserRepository> _userRepo = new();
     private readonly EmailInvitationService _sut;
 
     public EmailInvitationServiceTests()
     {
+        _userRepo.Setup(r => r.GetByIdWithProfileAsync(1, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new User { Id = 1, IsActive = true, EmailVerified = true });
         _siteRepo.Setup(r => r.GetByIdAsync(1, false, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new HeritageSite { Id = 1, Name = "Temple of Literature", IsActive = true });
-        _sut = new EmailInvitationService(_repo.Object, _emailService.Object, _siteRepo.Object);
+        _sut = new EmailInvitationService(_repo.Object, _emailService.Object, _siteRepo.Object, _userRepo.Object);
+    }
+
+    [Fact]
+    public async Task SendInviteAsync_UnverifiedSender_ReturnsError()
+    {
+        _userRepo.Setup(r => r.GetByIdWithProfileAsync(2, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new User { Id = 2, IsActive = true, EmailVerified = false });
+
+        var req = new CreateEmailInvitationRequest
+        {
+            HeritageSiteId = 1,
+            RecipientEmail = "friend@example.com"
+        };
+
+        var result = await _sut.SendInviteAsync(2, req);
+
+        Assert.False(result.Success);
+        Assert.Contains("verify your email", result.Error);
+        _emailService.Verify(
+            e => e.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task SendInviteAsync_MessageWithUrl_ReturnsError()
+    {
+        var req = new CreateEmailInvitationRequest
+        {
+            HeritageSiteId = 1,
+            RecipientEmail = "friend@example.com",
+            PersonalMessage = "Click https://phishing.example now"
+        };
+
+        var result = await _sut.SendInviteAsync(1, req);
+
+        Assert.False(result.Success);
+        Assert.Contains("Links", result.Error);
     }
 
     [Fact]

@@ -11,7 +11,7 @@ public sealed class GalleryRepository : IGalleryRepository
     public GalleryRepository(AppDbContext db) => _db = db;
 
     public async Task<IReadOnlyList<GalleryImage>> GetAllAsync(CancellationToken ct = default)
-        => await _db.GalleryImages.OrderBy(x => x.DisplayOrder).ThenByDescending(x => x.CreatedAt).ToListAsync(ct);
+        => await _db.GalleryImages.OrderBy(x => x.DisplayOrder).ThenByDescending(x => x.CreatedAt).Take(500).ToListAsync(ct);
 
     public Task<GalleryImage?> GetByIdAsync(int id, CancellationToken ct = default)
         => _db.GalleryImages.FirstOrDefaultAsync(x => x.Id == id, ct);

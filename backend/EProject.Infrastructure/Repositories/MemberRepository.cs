@@ -18,6 +18,7 @@ public sealed class MemberRepository : IMemberRepository
             .ThenInclude(ur => ur.Role)
             .Where(u => u.UserRoles.Any(ur => ur.Role.Name == "User"))
             .OrderByDescending(u => u.CreatedAt)
+            .Take(500)
             .ToListAsync(ct);
     }
 

@@ -1,5 +1,6 @@
 using EProject.Application.Abstractions.OtherLocations;
 using EProject.Application.Abstractions.Security;
+using EProject.Application.Common;
 using EProject.Domain.Entities;
 
 namespace EProject.Application.OtherLocations;
@@ -82,6 +83,10 @@ public sealed class OtherLocationService
     public async Task<(bool Success, string? Error, OtherLocationImageDto? Data)> AddImageAsync(int id, AddOtherLocationImageRequest? req, CancellationToken ct = default)
     {
         if (req is null || string.IsNullOrWhiteSpace(req.ImageUrl)) return (false, "Image URL is required.", null);
+
+        var imageUrl = req.ImageUrl.Trim();
+        if (!SafeUrlValidator.IsValidImageUrl(imageUrl))
+            return (false, "Image URL must be an http(s) URL or a /uploads/ path.", null);
         
         var item = await _repo.GetByIdAsync(id, true, ct);
         if (item is null) return (false, "Not found.", null);
@@ -94,7 +99,7 @@ public sealed class OtherLocationService
         var newImg = new OtherHeritageLocationImage
         {
             OtherHeritageLocationId = id,
-            ImageUrl = req.ImageUrl,
+            ImageUrl = imageUrl,
             Caption = req.Caption,
             IsPrimary = req.IsPrimary || item.Images.Count == 0,
             UploadedAt = DateTime.UtcNow

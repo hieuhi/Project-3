@@ -19,6 +19,7 @@ public sealed class ProgrammeInterestRepository : IProgrammeInterestRepository
             .Include(x => x.Programme)
             .Include(x => x.User)
             .OrderByDescending(x => x.CreatedAt)
+            .Take(500)
             .ToListAsync(ct);
 
     public Task<ProgrammeInterest?> GetByIdAsync(int id, CancellationToken ct = default)
@@ -29,6 +30,7 @@ public sealed class ProgrammeInterestRepository : IProgrammeInterestRepository
             .Include(x => x.Programme)
             .Where(x => x.UserId == userId)
             .OrderByDescending(x => x.CreatedAt)
+            .Take(500)
             .ToListAsync(ct);
 
     public Task<bool> ExistsAsync(int programmeId, int userId, CancellationToken ct = default)
