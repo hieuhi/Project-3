@@ -19,7 +19,7 @@ import {
   regions,
   sites,
 } from './data';
-import { apiRequest, resolveImageUrl, sanitizeHtml } from './api';
+import { apiRequest, getSafeMapEmbedUrl, resolveImageUrl, sanitizeHtml } from './api';
 import { useLanguage } from './LanguageContext';
 import {
   login,
@@ -793,22 +793,7 @@ export function ContactPage() {
                 </div>
               </div>
               {contactInfo?.mapEmbedUrl && (() => {
-                const raw = contactInfo.mapEmbedUrl.trim();
-                const iframeMatch = raw.match(/src=["']([^"']+)["']/i);
-                const candidate = iframeMatch ? iframeMatch[1].trim() : raw;
-                let mapSrc = '';
-                try {
-                  const parsed = new URL(candidate);
-                  const allowedHost = parsed.hostname === 'www.google.com' || parsed.hostname === 'maps.google.com';
-                  if (parsed.protocol === 'https:' && allowedHost && parsed.pathname.startsWith('/maps')) {
-                    mapSrc = parsed.toString();
-                  }
-                } catch {
-                  // Invalid URL falls back to safe query embed below
-                }
-                if (!mapSrc) {
-                  mapSrc = `https://maps.google.com/maps?q=${encodeURIComponent(contactInfo.address || 'Hanoi, Vietnam')}&output=embed`;
-                }
+                const mapSrc = getSafeMapEmbedUrl(contactInfo.mapEmbedUrl, contactInfo.address);
                 return (
                   <div className="overflow-hidden border border-[#ded4c4]">
                     <iframe src={mapSrc} title="Location Map" className="h-56 w-full border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />

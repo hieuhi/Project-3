@@ -18,6 +18,30 @@ export function sanitizeHtml(html: string | null | undefined): string {
   });
 }
 
+export function getSafeMapEmbedUrl(
+  mapEmbedUrl: string | null | undefined,
+  fallbackAddress?: string | null
+): string {
+  const raw = (mapEmbedUrl || '').trim();
+  if (raw) {
+    const iframeMatch = raw.match(/src=["']([^"']+)["']/i);
+    const candidate = iframeMatch ? iframeMatch[1].trim() : raw;
+    try {
+      const parsed = new URL(candidate);
+      const allowedHost =
+        parsed.hostname === 'www.google.com' || parsed.hostname === 'maps.google.com';
+      if (parsed.protocol === 'https:' && allowedHost && parsed.pathname.startsWith('/maps')) {
+        return parsed.toString();
+      }
+    } catch {
+      // Invalid URL falls back to safe query embed below
+    }
+  }
+  return `https://maps.google.com/maps?q=${encodeURIComponent(
+    fallbackAddress || 'Hanoi, Vietnam'
+  )}&output=embed`;
+}
+
 let refreshPromise: Promise<boolean> | null = null;
 
 async function tryRefreshSession(): Promise<boolean> {

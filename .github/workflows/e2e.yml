@@ -1,0 +1,115 @@
+name: Playwright E2E Tests
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * 1'
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      MSSQL_SA_PASSWORD: 'E2e_Strong_Password!2026'
+      E2E_ADMIN_USERNAME: 'admin'
+      E2E_ADMIN_PASSWORD: 'E2e_Admin_Password!2026'
+      E2E_API_URL: 'http://localhost:5186'
+      E2E_AUTO_SERVERS: '1'
+
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: 'Y'
+          MSSQL_SA_PASSWORD: 'E2e_Strong_Password!2026'
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'E2e_Strong_Password!2026' -C -Q 'SELECT 1' || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install EF CLI tool
+        run: dotnet tool install --global dotnet-ef --version 10.0.12
+
+      - name: Apply EF Core migrations
+        working-directory: ./backend
+        env:
+          ConnectionStrings__DefaultConnection: 'Server=localhost,1433;Database=HeritageTrailE2E;User Id=sa;Password=${{ env.MSSQL_SA_PASSWORD }};TrustServerCertificate=True;'
+          Jwt__Key: 'e2e-ci-super-secret-jwt-key-32-bytes-minimum!'
+          Jwt__Issuer: 'EProject.API'
+          Jwt__Audience: 'EProject.Client'
+          SeedAdmin__Username: ${{ env.E2E_ADMIN_USERNAME }}
+          SeedAdmin__Email: 'admin@e2e.local'
+          SeedAdmin__Password: ${{ env.E2E_ADMIN_PASSWORD }}
+        run: |
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          dotnet ef database update --project EProject.Infrastructure --startup-project EProject.API
+
+      - name: Start Backend API
+        working-directory: ./backend
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+          ASPNETCORE_URLS: http://localhost:5186
+          ConnectionStrings__DefaultConnection: 'Server=localhost,1433;Database=HeritageTrailE2E;User Id=sa;Password=${{ env.MSSQL_SA_PASSWORD }};TrustServerCertificate=True;'
+          Jwt__Key: 'e2e-ci-super-secret-jwt-key-32-bytes-minimum!'
+          Jwt__Issuer: 'EProject.API'
+          Jwt__Audience: 'EProject.Client'
+          Cors__AllowedOrigins__0: 'http://localhost:5173'
+          Cors__AllowedOrigins__1: 'http://localhost:5174'
+          SeedAdmin__Username: ${{ env.E2E_ADMIN_USERNAME }}
+          SeedAdmin__Email: 'admin@e2e.local'
+          SeedAdmin__Password: ${{ env.E2E_ADMIN_PASSWORD }}
+          Email__Provider: 'Mock'
+        run: |
+          nohup dotnet run --project EProject.API --no-launch-profile > /tmp/backend.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:5186/api/categories > /dev/null; then
+              echo "Backend ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/backend.log
+          exit 1
+
+      - name: Install Client & Admin dependencies
+        run: |
+          (cd client && npm ci)
+          (cd admin && npm ci)
+
+      - name: Install Playwright & Chromium
+        working-directory: ./tests/e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E tests
+        working-directory: ./tests/e2e
+        env:
+          CI: 'true'
+          CLIENT_URL: 'http://localhost:5173'
+          ADMIN_URL: 'http://localhost:5174'
+        run: npx playwright test
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-report
+          path: |
+            tests/e2e/playwright-report
+            tests/e2e/test-results

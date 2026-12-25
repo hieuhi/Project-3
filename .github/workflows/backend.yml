@@ -32,6 +32,10 @@ jobs:
         working-directory: ./backend
         run: dotnet build EProject.slnx --configuration Release --no-restore
 
+      - name: Run tests
+        working-directory: ./backend
+        run: dotnet test EProject.slnx --configuration Release --no-build
+
       - name: Publish
         working-directory: ./backend
         run: dotnet publish EProject.API/EProject.API.csproj -c Release -o ${{ github.workspace }}/publish

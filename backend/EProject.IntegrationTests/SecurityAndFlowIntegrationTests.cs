@@ -233,4 +233,75 @@ public class SecurityAndFlowIntegrationTests : IClassFixture<CustomWebApplicatio
         }
         Assert.Equal(HttpStatusCode.TooManyRequests, lastStatus);
     }
+
+    [Fact]
+    public async Task ConcurrentEventRegistration_RespectsMaxParticipantsUnderLoad()
+    {
+        var lookupClient = CreateClientWithIp("10.0.1.1");
+        var programmes = await lookupClient.GetFromJsonAsync<JsonElement>("/api/programmes");
+        var limitedId = programmes.EnumerateArray()
+            .First(p => p.GetProperty("slug").GetString() == "limited-workshop")
+            .GetProperty("id")
+            .GetInt32();
+
+        var clients = new List<HttpClient>();
+        for (int i = 1; i <= 8; i++)
+        {
+            var c = CreateClientWithIp($"10.0.1.{10 + i}");
+            var (token, _) = await LoginAsync(c, $"race{i}", "Race@12345", isMobile: true);
+            c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            clients.Add(c);
+        }
+
+        var tasks = clients.Select(c =>
+            c.PostAsJsonAsync("/api/programme-interests", new
+            {
+                programmeId = limitedId,
+                phoneNumber = "0912345678",
+                message = "Concurrent test registration"
+            }));
+
+        var responses = await Task.WhenAll(tasks);
+        var okCount = responses.Count(r => r.StatusCode == HttpStatusCode.OK);
+        var badCount = responses.Count(r => r.StatusCode == HttpStatusCode.BadRequest);
+        var serverErrCount = responses.Count(r => (int)r.StatusCode >= 500);
+
+        Assert.Equal(0, serverErrCount);
+        Assert.Equal(3, okCount);
+        Assert.Equal(5, badCount);
+    }
+
+    [Fact]
+    public async Task RelationalConstraints_EnforceUniqueConstraintsCleanly()
+    {
+        var adminClient = CreateClientWithIp("10.0.2.1");
+        var (adminToken, _) = await LoginAsync(adminClient, "admin", "Admin@123456", isMobile: true);
+        adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+
+        var dupCategory = await adminClient.PostAsJsonAsync("/api/categories", new
+        {
+            name = "Duplicate Temples",
+            slug = "temples",
+            description = "Should fail unique slug constraint"
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, dupCategory.StatusCode);
+
+        // Ensure SQLite unique index on (ProgrammeId, UserId) blocks duplicate cleanly (not 500)
+        var userClient = CreateClientWithIp("10.0.2.2");
+        var (userToken, _) = await LoginAsync(userClient, "constraintuser", "Constraint@123", isMobile: true);
+        userClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", userToken);
+
+        var first = await userClient.PostAsJsonAsync("/api/programme-interests", new
+        {
+            programmeId = 1,
+            phoneNumber = "0912345678"
+        });
+        var second = await userClient.PostAsJsonAsync("/api/programme-interests", new
+        {
+            programmeId = 1,
+            phoneNumber = "0912345678"
+        });
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, second.StatusCode);
+    }
 }

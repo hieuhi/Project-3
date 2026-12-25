@@ -19,11 +19,11 @@ jobs:
           cache: 'npm'
           cache-dependency-path: './admin/package-lock.json'
 
-      - name: Install dependencies & Build
+      - name: Install dependencies, Test & Build
         working-directory: ./admin
         run: |
           npm ci
-          npm run build
+          npm test
 
       - name: Deploy to Azure Web App
         uses: azure/webapps-deploy@v3

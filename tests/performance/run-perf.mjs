@@ -5,13 +5,17 @@ const BASE_URL = (process.env.BASE_URL || 'http://localhost:5186').replace(/\/$/
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'admin';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Admin@123456';
 
+const SLA_PUBLIC_P95_MS = Number(process.env.SLA_PUBLIC_P95_MS || 500);
+const SLA_AUTH_P95_MS = Number(process.env.SLA_AUTH_P95_MS || 800);
+const SLA_MAX_ERROR_RATE = Number(process.env.SLA_MAX_ERROR_RATE || 1);
+
 function percentile(sorted, p) {
   if (sorted.length === 0) return 0;
   const idx = Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1);
   return sorted[Math.max(0, idx)];
 }
 
-async function runPool({ name, endpoints, concurrency, durationMs, headers = {} }) {
+async function runPool({ name, kind = 'public', endpoints, concurrency, durationMs, headers = {} }) {
   const latencies = [];
   let total = 0;
   let errors = 0;
@@ -52,6 +56,7 @@ async function runPool({ name, endpoints, concurrency, durationMs, headers = {} 
 
   return {
     name,
+    kind,
     concurrency,
     durationSec: Number(elapsedSec.toFixed(1)),
     total,
@@ -107,6 +112,75 @@ async function runRateLimitResilience() {
   return { count429, count401, probe };
 }
 
+async function runConcurrentWriteScenario(token) {
+  const ts = Date.now();
+  const startDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+  const createRes = await fetch(`${BASE_URL}/api/programmes`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+      'X-Forwarded-For': '203.0.113.60',
+    },
+    body: JSON.stringify({
+      title: `Perf Temp Programme ${ts}`,
+      slug: `perf-temp-programme-${ts}`,
+      shortDescription: 'Temporary concurrency stress target',
+      fullDescription: '<p>Created and deleted by run-perf.mjs</p>',
+      location: 'Hanoi',
+      programmeType: 0,
+      startDate,
+      maxParticipants: 2,
+      minAge: 0,
+      isFree: true,
+      isActive: true,
+    }),
+  });
+
+  if (!createRes.ok) {
+    throw new Error(`Failed to create temp programme (${createRes.status})`);
+  }
+
+  const created = await createRes.json();
+  const programmeId = created.id;
+
+  try {
+    const writes = Array.from({ length: 10 }, () =>
+      fetch(`${BASE_URL}/api/programme-interests`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          'X-Forwarded-For': '203.0.113.61',
+        },
+        body: JSON.stringify({
+          programmeId,
+          phoneNumber: '0912345678',
+          message: 'Concurrent write stress test',
+        }),
+      }).then((r) => r.status)
+    );
+
+    const statuses = await Promise.all(writes);
+    return {
+      programmeId,
+      total: statuses.length,
+      count200: statuses.filter((s) => s === 200).length,
+      count400: statuses.filter((s) => s === 400).length,
+      count429: statuses.filter((s) => s === 429).length,
+      count500: statuses.filter((s) => s >= 500).length,
+    };
+  } finally {
+    await fetch(`${BASE_URL}/api/programmes/${programmeId}`, {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'X-Forwarded-For': '203.0.113.60',
+      },
+    }).catch(() => {});
+  }
+}
+
 async function main() {
   console.log(`Target: ${BASE_URL}`);
   const results = [];
@@ -117,6 +191,7 @@ async function main() {
   // Scenario 1: Public Read Load (10 -> 50 VUs)
   results.push(await runPool({
     name: 'Public Read (10 VUs)',
+    kind: 'public',
     endpoints: ['/api/heritage-sites', '/api/heritage-sites/featured', '/api/categories', '/api/programmes', '/api/gallery', '/api/about-us', '/api/contact-us'],
     concurrency: 10,
     durationMs: 10000,
@@ -125,6 +200,7 @@ async function main() {
 
   results.push(await runPool({
     name: 'Public Read (50 VUs)',
+    kind: 'public',
     endpoints: ['/api/heritage-sites', '/api/heritage-sites/featured', '/api/categories', '/api/programmes', '/api/gallery', '/api/about-us', '/api/contact-us'],
     concurrency: 50,
     durationMs: 15000,
@@ -132,17 +208,17 @@ async function main() {
   }));
 
   // Scenario 2: Authenticated Mixed Load (25 VUs)
-  let authResult = null;
+  let adminToken = null;
   try {
-    const token = await loginAdmin();
-    authResult = await runPool({
+    adminToken = await loginAdmin();
+    results.push(await runPool({
       name: 'Auth Mixed Read (25 VUs)',
+      kind: 'auth',
       endpoints: ['/api/Auth/me', '/api/heritage-sites', '/api/Admin/audit-logs?take=20', '/api/members', '/api/queries'],
       concurrency: 25,
       durationMs: 15000,
-      headers: { Authorization: `Bearer ${token}`, 'X-Forwarded-For': '203.0.113.12' },
-    });
-    results.push(authResult);
+      headers: { Authorization: `Bearer ${adminToken}`, 'X-Forwarded-For': '203.0.113.12' },
+    }));
   } catch (err) {
     console.warn(`Skipping auth scenario: ${err.message}`);
   }
@@ -151,6 +227,7 @@ async function main() {
   for (const vus of [50, 100, 150]) {
     results.push(await runPool({
       name: `Stress (${vus} VUs)`,
+      kind: 'public',
       endpoints: ['/api/heritage-sites', '/api/programmes'],
       concurrency: vus,
       durationMs: 10000,
@@ -160,6 +237,46 @@ async function main() {
 
   // Scenario 4: Rate Limit Resilience
   const rl = await runRateLimitResilience();
+
+  // Scenario 5: Concurrent Write & Duplicate/Rate-Limit Guard
+  let cw = null;
+  if (adminToken) {
+    cw = await runConcurrentWriteScenario(adminToken);
+  }
+
+  // Evaluate SLA Gate
+  const slaChecks = [];
+  for (const r of results) {
+    const p95Limit = r.kind === 'auth' ? SLA_AUTH_P95_MS : SLA_PUBLIC_P95_MS;
+    const p95Pass = r.p95Ms <= p95Limit;
+    const errPass = r.errorRate <= SLA_MAX_ERROR_RATE;
+    slaChecks.push({
+      rule: `${r.name}: p95 <= ${p95Limit}ms`,
+      actual: `${r.p95Ms}ms`,
+      pass: p95Pass,
+    });
+    slaChecks.push({
+      rule: `${r.name}: errorRate <= ${SLA_MAX_ERROR_RATE}%`,
+      actual: `${r.errorRate}%`,
+      pass: errPass,
+    });
+  }
+
+  slaChecks.push({
+    rule: 'Rate Limit Resilience: 429 triggered >= 1 and public probe HTTP 200',
+    actual: `429=${rl.count429}, probe=${rl.probe.status} (${rl.probe.ms}ms)`,
+    pass: rl.count429 >= 1 && rl.probe.status === 200,
+  });
+
+  if (cw) {
+    slaChecks.push({
+      rule: 'Concurrent Write Guard: 0 server errors and at most 1 duplicate-safe 200 OK',
+      actual: `200=${cw.count200}, 400=${cw.count400}, 429=${cw.count429}, 500=${cw.count500}`,
+      pass: cw.count500 === 0 && cw.count200 <= 1,
+    });
+  }
+
+  const allPassed = slaChecks.every((c) => c.pass);
 
   const lines = [
     `# Performance Test Report`,
@@ -178,6 +295,24 @@ async function main() {
     `- **429 Too Many Requests**: ${rl.count429}`,
     `- **Concurrent GET /api/categories probe**: HTTP ${rl.probe.status} in ${rl.probe.ms}ms`,
     ``,
+    ...(cw
+      ? [
+          `## Concurrent Write Guard (10 simultaneous POST /api/programme-interests)`,
+          `- **200 OK**: ${cw.count200}`,
+          `- **400 Bad Request**: ${cw.count400}`,
+          `- **429 Too Many Requests**: ${cw.count429}`,
+          `- **5xx Server Error**: ${cw.count500}`,
+          ``,
+        ]
+      : []),
+    `## SLA Gate`,
+    ``,
+    `| Rule | Actual | Status |`,
+    `| :--- | :--- | :---: |`,
+    ...slaChecks.map((c) => `| ${c.rule} | ${c.actual} | ${c.pass ? 'PASS' : 'FAIL'} |`),
+    ``,
+    `**Overall SLA Status:** ${allPassed ? 'PASS' : 'FAIL'}`,
+    ``,
   ];
 
   const report = lines.join('\n');
@@ -187,6 +322,10 @@ async function main() {
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, report, 'utf8');
   console.log(`Saved report to ${outPath}`);
+
+  if (!allPassed) {
+    process.exitCode = 1;
+  }
 }
 
 main().catch((err) => {
