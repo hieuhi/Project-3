@@ -61,4 +61,6 @@ public class User
     public ICollection<AboutUsSection> UpdatedAboutUsSections { get; set; } = new List<AboutUsSection>();
 
     public ICollection<ContactUs> UpdatedContactUs { get; set; } = new List<ContactUs>();
+
+    public ICollection<UserNotification> Notifications { get; set; } = new List<UserNotification>();
 }

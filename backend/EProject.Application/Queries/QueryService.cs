@@ -1,6 +1,10 @@
+using System.Net;
 using System.Text.RegularExpressions;
+using EProject.Application.Abstractions.Email;
+using EProject.Application.Abstractions.Notifications;
 using EProject.Application.Abstractions.Queries;
 using EProject.Application.Abstractions.Users;
+using EProject.Application.Authentication;
 using EProject.Domain.Entities;
 using EProject.Domain.Enums;
 
@@ -25,11 +29,22 @@ public sealed class QueryService
 
     private readonly IQueryRepository _repo;
     private readonly IUserRepository _userRepo;
+    private readonly IUserNotificationRepository? _notificationRepo;
+    private readonly IEmailService? _emailService;
+    private readonly AccountSecurityOptions? _securityOptions;
 
-    public QueryService(IQueryRepository repo, IUserRepository userRepo)
+    public QueryService(
+        IQueryRepository repo,
+        IUserRepository userRepo,
+        IUserNotificationRepository? notificationRepo = null,
+        IEmailService? emailService = null,
+        AccountSecurityOptions? securityOptions = null)
     {
         _repo = repo;
         _userRepo = userRepo;
+        _notificationRepo = notificationRepo;
+        _emailService = emailService;
+        _securityOptions = securityOptions;
     }
 
     public async Task<IReadOnlyList<QueryDto>> GetAllAsync(CancellationToken ct = default)
@@ -43,6 +58,9 @@ public sealed class QueryService
         var items = await _repo.GetByUserIdAsync(userId, ct);
         return items.Select(MapToDto).ToList();
     }
+
+    public Task<int> GetPendingCountAsync(CancellationToken ct = default)
+        => _repo.CountPendingAsync(ct);
 
     public async Task<(bool Success, string? Error, int? Id)> CreateAsync(int userId, CreateQueryRequest? req, CancellationToken ct = default)
     {
@@ -118,6 +136,69 @@ public sealed class QueryService
         query.ResolvedAt = DateTime.UtcNow;
 
         await _repo.SaveChangesAsync(ct);
+
+        if (_notificationRepo is not null)
+        {
+            var snippet = text.Length > 200 ? text[..197] + "..." : text;
+            var notification = new UserNotification
+            {
+                UserId = query.UserId,
+                Type = "QueryReply",
+                Title = $"Reply to your inquiry: {query.Subject}",
+                Message = snippet,
+                LinkUrl = "/profile",
+                IsRead = false,
+                CreatedAtUtc = DateTime.UtcNow
+            };
+            await _notificationRepo.AddAsync(notification, ct);
+            await _notificationRepo.SaveChangesAsync(ct);
+        }
+
+        if (_emailService is not null && !string.IsNullOrWhiteSpace(query.User?.Email))
+        {
+            var clientUrl = (_securityOptions?.ClientBaseUrl ?? "http://localhost:5173").TrimEnd('/');
+            var profileUrl = $"{clientUrl}/profile";
+            var safeUser = WebUtility.HtmlEncode(query.User.Username ?? "there");
+            var safeSubject = WebUtility.HtmlEncode(query.Subject);
+            var safeQuestion = WebUtility.HtmlEncode(query.Message);
+            var safeReply = WebUtility.HtmlEncode(text).Replace("\n", "<br/>");
+            var safeUrl = WebUtility.HtmlEncode(profileUrl);
+
+            var htmlBody = $"""
+                <div style="font-family: Arial, sans-serif; color: #1e293b; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px; padding: 24px;">
+                    <h2 style="color: #9b3c2d; margin-top: 0;">HeritageTrail — Response to Your Inquiry</h2>
+                    <p>Hello <strong>{safeUser}</strong>,</p>
+                    <p>Our team has replied to your inquiry about <strong>{safeSubject}</strong>.</p>
+                    <div style="background: #f8fafc; border-left: 4px solid #cbd5e1; padding: 12px 16px; margin: 16px 0;">
+                        <p style="margin: 0 0 6px; font-size: 12px; color: #64748b; text-transform: uppercase;">Your question</p>
+                        <p style="margin: 0;">{safeQuestion}</p>
+                    </div>
+                    <div style="background: #faf8f4; border-left: 4px solid #9b3c2d; padding: 12px 16px; margin: 16px 0;">
+                        <p style="margin: 0 0 6px; font-size: 12px; color: #9b3c2d; text-transform: uppercase; font-weight: bold;">Admin reply</p>
+                        <p style="margin: 0;">{safeReply}</p>
+                    </div>
+                    <p style="margin-top: 20px;">
+                        <a href="{safeUrl}" style="display: inline-block; background: #9b3c2d; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 4px;">View in Your Profile</a>
+                    </p>
+                    <p style="font-size: 12px; color: #64748b; margin-top: 24px;">Thank you for exploring with HeritageTrail.</p>
+                </div>
+                """;
+
+            try
+            {
+                await _emailService.SendAsync(
+                    query.User.Email,
+                    $"HeritageTrail: Reply to your inquiry \"{query.Subject}\"",
+                    htmlBody,
+                    isHtml: true,
+                    ct);
+            }
+            catch
+            {
+                // Email delivery failure must not fail saving the admin reply
+            }
+        }
+
         return (true, null);
     }
 

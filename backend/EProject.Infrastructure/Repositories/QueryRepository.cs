@@ -21,6 +21,7 @@ public sealed class QueryRepository : IQueryRepository
 
     public Task<Query?> GetByIdAsync(int id, CancellationToken ct = default)
         => _db.Queries
+            .Include(x => x.User)
             .Include(x => x.Responses)
             .FirstOrDefaultAsync(x => x.Id == id, ct);
 
@@ -36,6 +37,11 @@ public sealed class QueryRepository : IQueryRepository
         => _db.Queries.CountAsync(
             x => x.UserId == userId &&
                  (x.Status == QueryStatus.Open || x.Status == QueryStatus.InProgress),
+            ct);
+
+    public Task<int> CountPendingAsync(CancellationToken ct = default)
+        => _db.Queries.CountAsync(
+            x => x.Status == QueryStatus.Open || x.Status == QueryStatus.InProgress,
             ct);
 
     public Task<bool> HasRecentDuplicateAsync(int userId, string message, DateTime sinceUtc, CancellationToken ct = default)

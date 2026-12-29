@@ -1,6 +1,9 @@
+using EProject.Application.Abstractions.Email;
 using EProject.Application.Abstractions.Interactions;
+using EProject.Application.Abstractions.Notifications;
 using EProject.Application.Abstractions.Programmes;
 using EProject.Application.Abstractions.Users;
+using EProject.Application.Authentication;
 using EProject.Application.Interactions;
 using EProject.Domain.Entities;
 using Moq;
@@ -162,5 +165,69 @@ public class ProgrammeInterestServiceTests
         Assert.Null(result.Error);
         _repo.Verify(r => r.AddAsync(It.IsAny<ProgrammeInterest>(), It.IsAny<CancellationToken>()), Times.Once);
         _repo.Verify(r => r.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task RegisterAsync_Success_CreatesNotificationAndSendsConfirmationEmail()
+    {
+        var notifRepo = new Mock<IUserNotificationRepository>();
+        var emailSvc = new Mock<IEmailService>();
+        _userRepo.Setup(r => r.GetByIdWithProfileAsync(1, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new User { Id = 1, Username = "alice", Email = "alice@example.com", IsActive = true, EmailVerified = true });
+        _programmeRepo.Setup(r => r.GetByIdAsync(2, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Programme
+            {
+                Id = 2,
+                Title = "Lantern Walk <VIP>",
+                Slug = "lantern-walk",
+                Location = "Hoi An",
+                IsActive = true,
+                IsFree = true,
+                StartDate = DateTime.UtcNow.AddDays(10),
+                MaxParticipants = 20
+            });
+        _repo.Setup(r => r.CountApprovedByProgrammeIdAsync(2, It.IsAny<CancellationToken>())).ReturnsAsync(3);
+
+        var sut = new ProgrammeInterestService(
+            _repo.Object,
+            _programmeRepo.Object,
+            _userRepo.Object,
+            notifRepo.Object,
+            emailSvc.Object,
+            new AccountSecurityOptions("https://client.example.com"));
+
+        var result = await sut.RegisterAsync(1, new CreateProgrammeInterestRequest { ProgrammeId = 2, PhoneNumber = "0123456789" });
+
+        Assert.True(result.Success);
+        notifRepo.Verify(n => n.AddAsync(
+            It.Is<UserNotification>(x => x.UserId == 1 && x.Type == "EventRegistration" && x.LinkUrl == "/events/lantern-walk" && !x.IsRead),
+            It.IsAny<CancellationToken>()), Times.Once);
+        emailSvc.Verify(e => e.SendAsync(
+            "alice@example.com",
+            It.Is<string>(s => s.Contains("Lantern Walk")),
+            It.Is<string>(b => b.Contains("Lantern Walk &lt;VIP&gt;") && b.Contains("https://client.example.com/events/lantern-walk")),
+            true,
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task RegisterAsync_EmailFailure_StillSucceeds()
+    {
+        var notifRepo = new Mock<IUserNotificationRepository>();
+        var emailSvc = new Mock<IEmailService>();
+        emailSvc.Setup(e => e.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("SMTP down"));
+
+        _userRepo.Setup(r => r.GetByIdWithProfileAsync(1, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new User { Id = 1, Username = "alice", Email = "alice@example.com", IsActive = true, EmailVerified = true });
+        _programmeRepo.Setup(r => r.GetByIdAsync(3, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Programme { Id = 3, Title = "Tour", Slug = "tour", IsActive = true, StartDate = DateTime.UtcNow.AddDays(5), MaxParticipants = 20 });
+
+        var sut = new ProgrammeInterestService(_repo.Object, _programmeRepo.Object, _userRepo.Object, notifRepo.Object, emailSvc.Object);
+
+        var result = await sut.RegisterAsync(1, new CreateProgrammeInterestRequest { ProgrammeId = 3, PhoneNumber = "0123456789" });
+
+        Assert.True(result.Success);
+        notifRepo.Verify(n => n.AddAsync(It.IsAny<UserNotification>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 }

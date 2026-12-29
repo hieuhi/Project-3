@@ -19,6 +19,7 @@ import MembersPage from "./pages/MembersPage";
 import AuditLogsPage from "./pages/AuditLogsPage";
 
 import { fetchAuthUser, logout } from "./services/authService";
+import { getPendingCount } from "./services/queryService";
 import { useEffect } from "react";
 
 function App() {
@@ -26,6 +27,7 @@ function App() {
   const [checkingSession, setCheckingSession] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [page, setPage] = useState("dashboard");
+  const [pendingQueryCount, setPendingQueryCount] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -42,6 +44,40 @@ function App() {
       active = false;
     };
   }, []);
+
+  const refreshPendingQueryCount = useCallback(async () => {
+    try {
+      const res = await getPendingCount();
+      const count = Number(res?.count ?? 0);
+      setPendingQueryCount(Number.isFinite(count) && count > 0 ? count : 0);
+    } catch {
+      // Keep previous count on transient polling errors
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!authUser) {
+      setPendingQueryCount(0);
+      return;
+    }
+
+    refreshPendingQueryCount();
+    const intervalId = setInterval(refreshPendingQueryCount, 15000);
+    const onVisibilityChange = () => {
+      if (!document.hidden) {
+        refreshPendingQueryCount();
+      }
+    };
+
+    window.addEventListener("focus", refreshPendingQueryCount);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => {
+      clearInterval(intervalId);
+      window.removeEventListener("focus", refreshPendingQueryCount);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [authUser, refreshPendingQueryCount]);
 
   const handleLoginSuccess = useCallback((user) => {
     setAuthUser(user);
@@ -91,6 +127,7 @@ function App() {
         <Sidebar
           currentPage={page}
           isOpen={menuOpen}
+          pendingQueryCount={pendingQueryCount}
           onNavigate={(nextPage) => {
             setPage(nextPage);
             setMenuOpen(false);
@@ -107,7 +144,7 @@ function App() {
         {page === "other-locations" && <OtherLocationsPage />}
         {page === "programmes" && <ProgrammesPage />}
         {page === "gallery" && <GalleryPage />}
-        {page === "queries" && <QueriesPage />}
+        {page === "queries" && <QueriesPage onQueriesChanged={refreshPendingQueryCount} />}
         {page === "contact-us" && <ContactUsPage />}
         {page === "users" && <MembersPage />}
         {page === "audit-logs" && <AuditLogsPage />}

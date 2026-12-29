@@ -304,4 +304,119 @@ public class SecurityAndFlowIntegrationTests : IClassFixture<CustomWebApplicatio
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, second.StatusCode);
     }
+
+    [Fact]
+    public async Task PendingQueryCount_RequiresAdminAndUpdatesOnCreateAndReply()
+    {
+        // Normal user cannot access pending-count
+        var userClient = CreateClientWithIp("10.0.3.1");
+        var (userToken, _) = await LoginAsync(userClient, "race1", "Race@12345", isMobile: true);
+        userClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", userToken);
+
+        var forbiddenRes = await userClient.GetAsync("/api/queries/pending-count");
+        Assert.Equal(HttpStatusCode.Forbidden, forbiddenRes.StatusCode);
+
+        // Admin reads initial pending count
+        var adminClient = CreateClientWithIp("10.0.3.2");
+        var (adminToken, _) = await LoginAsync(adminClient, "admin", "Admin@123456", isMobile: true);
+        adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+
+        var initialJson = await adminClient.GetFromJsonAsync<JsonElement>("/api/queries/pending-count");
+        var initialCount = initialJson.GetProperty("count").GetInt32();
+
+        // Verified user submits a new query
+        var createRes = await userClient.PostAsJsonAsync("/api/queries", new
+        {
+            subject = "Visiting & Accessibility",
+            message = "Are wheelchair ramps available at the east entrance?"
+        });
+        Assert.Equal(HttpStatusCode.OK, createRes.StatusCode);
+        var createdJson = await createRes.Content.ReadFromJsonAsync<JsonElement>();
+        var queryId = createdJson.GetProperty("id").GetInt32();
+
+        // Pending count increases by 1
+        var afterCreateJson = await adminClient.GetFromJsonAsync<JsonElement>("/api/queries/pending-count");
+        Assert.Equal(initialCount + 1, afterCreateJson.GetProperty("count").GetInt32());
+
+        // Admin replies -> pending count decreases back to initialCount
+        var replyRes = await adminClient.PostAsJsonAsync($"/api/queries/{queryId}/reply", new
+        {
+            responseText = "Yes, wheelchair ramps are available at both gates."
+        });
+        Assert.Equal(HttpStatusCode.OK, replyRes.StatusCode);
+
+        var afterReplyJson = await adminClient.GetFromJsonAsync<JsonElement>("/api/queries/pending-count");
+        Assert.Equal(initialCount, afterReplyJson.GetProperty("count").GetInt32());
+    }
+
+    [Fact]
+    public async Task UserNotifications_CreatedOnEventRegistrationAndQueryReply_AndMarkReadWorks()
+    {
+        var userClient = CreateClientWithIp("10.0.4.1");
+        var (userToken, _) = await LoginAsync(userClient, "race2", "Race@12345", isMobile: true);
+        userClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", userToken);
+
+        var otherClient = CreateClientWithIp("10.0.4.2");
+        var (otherToken, _) = await LoginAsync(otherClient, "race3", "Race@12345", isMobile: true);
+        otherClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", otherToken);
+
+        var adminClient = CreateClientWithIp("10.0.4.3");
+        var (adminToken, _) = await LoginAsync(adminClient, "admin", "Admin@123456", isMobile: true);
+        adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+
+        var before = await userClient.GetFromJsonAsync<JsonElement>("/api/notifications/unread-count");
+        var initialUnread = before.GetProperty("count").GetInt32();
+
+        // 1. Register for event -> creates EventRegistration notification
+        var regRes = await userClient.PostAsJsonAsync("/api/programme-interests", new
+        {
+            programmeId = 1,
+            phoneNumber = "0912345678",
+            message = "Notification test registration"
+        });
+        Assert.Equal(HttpStatusCode.OK, regRes.StatusCode);
+
+        // 2. Submit query -> Admin replies -> creates QueryReply notification
+        var qRes = await userClient.PostAsJsonAsync("/api/queries", new
+        {
+            subject = "Heritage Site Information",
+            message = "Do guided tours run every Saturday morning?"
+        });
+        Assert.Equal(HttpStatusCode.OK, qRes.StatusCode);
+        var qId = (await qRes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+
+        var replyRes = await adminClient.PostAsJsonAsync($"/api/queries/{qId}/reply", new
+        {
+            responseText = "Yes, guided tours start at 9 AM every Saturday."
+        });
+        Assert.Equal(HttpStatusCode.OK, replyRes.StatusCode);
+
+        // Verify unread count increased by 2 and both types exist
+        var myNotifs = await userClient.GetFromJsonAsync<JsonElement>("/api/notifications/my");
+        Assert.Equal(initialUnread + 2, myNotifs.GetProperty("unreadCount").GetInt32());
+
+        var items = myNotifs.GetProperty("items").EnumerateArray().ToList();
+        Assert.Contains(items, i => i.GetProperty("type").GetString() == "EventRegistration");
+        Assert.Contains(items, i => i.GetProperty("type").GetString() == "QueryReply");
+
+        var firstNotifId = items[0].GetProperty("id").GetInt32();
+
+        // Other user cannot mark another user's notification read (404)
+        var otherMark = await otherClient.PutAsync($"/api/notifications/{firstNotifId}/read", null);
+        Assert.Equal(HttpStatusCode.NotFound, otherMark.StatusCode);
+
+        // Owner marks 1 read -> unread decreases by 1
+        var markOne = await userClient.PutAsync($"/api/notifications/{firstNotifId}/read", null);
+        Assert.Equal(HttpStatusCode.OK, markOne.StatusCode);
+
+        var afterOne = await userClient.GetFromJsonAsync<JsonElement>("/api/notifications/unread-count");
+        Assert.Equal(initialUnread + 1, afterOne.GetProperty("count").GetInt32());
+
+        // Owner marks all read -> unread becomes 0
+        var markAll = await userClient.PutAsync("/api/notifications/read-all", null);
+        Assert.Equal(HttpStatusCode.OK, markAll.StatusCode);
+
+        var afterAll = await userClient.GetFromJsonAsync<JsonElement>("/api/notifications/unread-count");
+        Assert.Equal(0, afterAll.GetProperty("count").GetInt32());
+    }
 }

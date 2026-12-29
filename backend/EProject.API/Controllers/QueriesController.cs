@@ -21,6 +21,14 @@ public class QueriesController : ControllerBase
         return Ok(list);
     }
 
+    [HttpGet("pending-count")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> GetPendingCount(CancellationToken ct)
+    {
+        var count = await _service.GetPendingCountAsync(ct);
+        return Ok(new { count });
+    }
+
     [HttpGet("my")]
     [Authorize]
     public async Task<IActionResult> GetMyQueries(CancellationToken ct)

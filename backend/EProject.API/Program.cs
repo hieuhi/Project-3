@@ -87,6 +87,10 @@ builder.Services.AddScoped<EProject.Application.Gallery.GalleryService>();
 builder.Services.AddScoped<EProject.Application.Abstractions.Queries.IQueryRepository, EProject.Infrastructure.Repositories.QueryRepository>();
 builder.Services.AddScoped<EProject.Application.Queries.QueryService>();
 
+// Notifications
+builder.Services.AddScoped<EProject.Application.Abstractions.Notifications.IUserNotificationRepository, EProject.Infrastructure.Repositories.UserNotificationRepository>();
+builder.Services.AddScoped<EProject.Application.Notifications.NotificationService>();
+
 // Interactions
 builder.Services.AddScoped<EProject.Application.Abstractions.Interactions.IProgrammeInterestRepository, EProject.Infrastructure.Repositories.ProgrammeInterestRepository>();
 builder.Services.AddScoped<EProject.Application.Interactions.ProgrammeInterestService>();

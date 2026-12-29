@@ -41,10 +41,12 @@ describe('QueriesPage', () => {
 
   it('renders loaded queries and filters dynamically by search text and topic', async () => {
     const user = userEvent.setup();
-    render(<QueriesPage />);
+    const onQueriesChanged = vi.fn();
+    render(<QueriesPage onQueriesChanged={onQueriesChanged} />);
 
     expect(await screen.findByText('alice')).toBeInTheDocument();
     expect(screen.getByText('bob')).toBeInTheDocument();
+    expect(onQueriesChanged).toHaveBeenCalled();
 
     // Search filters down to bob only
     const searchInput = screen.getByPlaceholderText('Search by topic, sender, email...');

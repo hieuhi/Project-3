@@ -627,6 +627,7 @@ export function EventDetailPage() {
     try {
       await apiRequest('/api/programme-interests', { method: 'POST', body: JSON.stringify({ programmeId: event.id, phoneNumber: data.get('phone'), message: data.get('message') }) });
       setRegState('success');
+      window.dispatchEvent(new Event('ht:notifications-refresh'));
     } catch (err: any) { setRegMsg(err.message || 'Registration failed.'); setRegState('error'); }
   }
 

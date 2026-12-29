@@ -1,4 +1,4 @@
-﻿function Sidebar({ currentPage, onNavigate, isOpen }) {
+﻿function Sidebar({ currentPage, onNavigate, isOpen, pendingQueryCount = 0 }) {
   return (
     <aside className={`admin-sidebar${isOpen ? " open" : ""}`}>
       <div className="sidebar-heading">ADMIN MENU</div>
@@ -68,7 +68,15 @@
           onClick={() => onNavigate("queries")}
         >
           <span>💬</span>
-          Queries
+          <span className="sidebar-item-label">Queries</span>
+          {pendingQueryCount > 0 && (
+            <span
+              className="sidebar-badge"
+              aria-label={`${pendingQueryCount} pending queries`}
+            >
+              {pendingQueryCount > 99 ? "99+" : pendingQueryCount}
+            </span>
+          )}
         </button>
 
         <button

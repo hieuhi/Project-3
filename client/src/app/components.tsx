@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   Link,
   NavLink,
   Outlet,
   ScrollRestoration,
   useLocation,
+  useNavigate,
 } from 'react-router';
 import type { HeritageSite, Programme } from './data';
+import { apiRequest } from './api';
 import { submitClientPrototype, type ClientFormKind } from './services';
 import { useLanguage } from './LanguageContext';
 import { getCurrentUser, initAuth, logout, subscribeAuth, type AuthUser } from './auth';
@@ -14,6 +16,7 @@ import { getCurrentUser, initAuth, logout, subscribeAuth, type AuthUser } from '
 export type IconName =
     | 'alert'
     | 'arrow'
+    | 'bell'
     | 'calendar'
     | 'check'
     | 'close'
@@ -32,6 +35,12 @@ export function Icon({ name, className = 'h-5 w-5' }: { name: IconName; classNam
         </>
     ),
     arrow: <path d="M5 12h14m-5-5 5 5-5 5" />,
+    bell: (
+        <>
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        </>
+    ),
     calendar: (
         <>
           <path d="M7 3v3m10-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v14H4V6a1 1 0 0 1 1-1Z" />
@@ -79,6 +88,194 @@ export function Icon({ name, className = 'h-5 w-5' }: { name: IconName; classNam
       >
         {paths[name]}
       </svg>
+  );
+}
+
+export interface UserNotificationItem {
+  id: number;
+  type: string;
+  title: string;
+  message: string;
+  linkUrl?: string | null;
+  isRead: boolean;
+  createdAtUtc: string;
+}
+
+export function NotificationBell() {
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [items, setItems] = useState<UserNotificationItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+
+  const fetchUnreadCount = useCallback(async () => {
+    try {
+      const res = await apiRequest('/api/notifications/unread-count');
+      const count = Number(res?.count ?? 0);
+      setUnreadCount(Number.isFinite(count) && count > 0 ? count : 0);
+    } catch {
+      // Keep last known count on transient errors
+    }
+  }, []);
+
+  const fetchNotifications = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await apiRequest('/api/notifications/my?take=20');
+      setItems(Array.isArray(res?.items) ? res.items : []);
+      const count = Number(res?.unreadCount ?? 0);
+      setUnreadCount(Number.isFinite(count) && count > 0 ? count : 0);
+    } catch {
+      // Ignore transient fetch errors
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchUnreadCount();
+    const intervalId = setInterval(fetchUnreadCount, 15000);
+    const onVisibility = () => {
+      if (!document.hidden) fetchUnreadCount();
+    };
+    window.addEventListener('focus', fetchUnreadCount);
+    window.addEventListener('ht:notifications-refresh', fetchUnreadCount);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(intervalId);
+      window.removeEventListener('focus', fetchUnreadCount);
+      window.removeEventListener('ht:notifications-refresh', fetchUnreadCount);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [fetchUnreadCount]);
+
+  useEffect(() => {
+    if (!open) return;
+    fetchNotifications();
+    const handleOutside = (e: MouseEvent) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [open, fetchNotifications]);
+
+  async function handleMarkAllRead() {
+    try {
+      await apiRequest('/api/notifications/read-all', { method: 'PUT' });
+      setItems((prev) => prev.map((it) => ({ ...it, isRead: true })));
+      setUnreadCount(0);
+    } catch {
+      // Ignore transient error
+    }
+  }
+
+  async function handleItemClick(item: UserNotificationItem) {
+    if (!item.isRead) {
+      try {
+        await apiRequest(`/api/notifications/${item.id}/read`, { method: 'PUT' });
+        setItems((prev) => prev.map((it) => (it.id === item.id ? { ...it, isRead: true } : it)));
+        setUnreadCount((c) => Math.max(0, c - 1));
+      } catch {
+        // Navigate even if marking read fails transiently
+      }
+    }
+    setOpen(false);
+    navigate(item.linkUrl || '/profile');
+  }
+
+  return (
+    <div ref={wrapperRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-label="Notifications"
+        aria-expanded={open}
+        className="relative grid h-9 w-9 place-items-center rounded-full border border-white/25 transition hover:border-[#e8bd76] hover:text-[#e8bd76]"
+      >
+        <Icon name="bell" className="h-4 w-4" />
+        {unreadCount > 0 && (
+          <span
+            data-testid="notification-badge"
+            aria-label={`${unreadCount} unread notifications`}
+            className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#dc2626] px-1 text-[10px] font-bold leading-none text-white shadow-md"
+          >
+            {unreadCount > 99 ? '99+' : unreadCount}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div
+          role="dialog"
+          aria-label="Notifications"
+          className="absolute right-0 top-11 z-50 w-80 max-w-[90vw] border border-[#ded4c4] bg-[#fffdf8] text-[#29241f] shadow-2xl"
+        >
+          <div className="flex items-center justify-between border-b border-[#ece3d5] px-4 py-3">
+            <span className="font-serif text-base font-semibold">Notifications</span>
+            {unreadCount > 0 && (
+              <button
+                type="button"
+                onClick={handleMarkAllRead}
+                className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9b3c2d] hover:underline"
+              >
+                Mark all read
+              </button>
+            )}
+          </div>
+
+          <div className="max-h-80 overflow-y-auto">
+            {loading ? (
+              <p className="px-4 py-6 text-center text-xs text-[#6f655b]">Loading notifications...</p>
+            ) : items.length === 0 ? (
+              <p className="px-4 py-8 text-center text-xs text-[#6f655b]">No notifications yet.</p>
+            ) : (
+              items.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleItemClick(item)}
+                  className={`flex w-full items-start gap-3 border-b border-[#f0e9dd] px-4 py-3 text-left transition hover:bg-[#f4efe6] ${
+                    item.isRead ? 'bg-transparent' : 'bg-[#fdf5f3]'
+                  }`}
+                >
+                  <span
+                    className={`mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full ${
+                      item.type === 'QueryReply'
+                        ? 'bg-[#e6eee5] text-[#29452d]'
+                        : 'bg-[#f5e4df] text-[#9b3c2d]'
+                    }`}
+                  >
+                    <Icon name={item.type === 'QueryReply' ? 'mail' : 'calendar'} className="h-3.5 w-3.5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-xs font-semibold text-[#1e1916]">{item.title}</p>
+                      {!item.isRead && (
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-[#dc2626]" aria-hidden="true" />
+                      )}
+                    </div>
+                    <p className="mt-0.5 line-clamp-2 text-[11px] leading-4 text-[#6f655b]">{item.message}</p>
+                    <p className="mt-1 text-[10px] text-[#8b7f72]">
+                      {new Date(item.createdAtUtc).toLocaleString()}
+                    </p>
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -141,6 +338,7 @@ export function Layout() {
             <div className="hidden items-center gap-4 lg:flex">
               {user ? (
                 <>
+                  <NotificationBell />
                   <Link to="/profile" className="text-[10px] font-semibold uppercase tracking-[0.16em] transition hover:text-[#e8bd76] flex items-center gap-2">
                     <Icon name="user" className="h-4 w-4" />
                     {user.username}
@@ -170,14 +368,21 @@ export function Layout() {
               )}
             </div>
 
-            <button
-                className="grid h-10 w-10 place-items-center border border-white/40 xl:hidden"
-                onClick={() => setMenuOpen(!menuOpen)}
-                aria-label="Toggle navigation"
-                aria-expanded={menuOpen}
-            >
-              <Icon name={menuOpen ? 'close' : 'menu'} />
-            </button>
+            <div className="flex items-center gap-2 xl:hidden">
+              {user && (
+                <div className="lg:hidden">
+                  <NotificationBell />
+                </div>
+              )}
+              <button
+                  className="grid h-10 w-10 place-items-center border border-white/40"
+                  onClick={() => setMenuOpen(!menuOpen)}
+                  aria-label="Toggle navigation"
+                  aria-expanded={menuOpen}
+              >
+                <Icon name={menuOpen ? 'close' : 'menu'} />
+              </button>
+            </div>
           </div>
 
           {menuOpen && (

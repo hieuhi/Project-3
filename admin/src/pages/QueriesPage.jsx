@@ -16,7 +16,7 @@ const STATUS_MAP = {
   3: { color: "default", text: "Closed" },
 };
 
-function QueriesPage() {
+function QueriesPage({ onQueriesChanged } = {}) {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -33,6 +33,7 @@ function QueriesPage() {
     try {
       const res = await getAll();
       setData(res || []);
+      onQueriesChanged?.();
     } catch (err) {
       message.error(err.message || "Failed to load data");
     } finally {
@@ -83,6 +84,7 @@ function QueriesPage() {
       message.success("Reply sent successfully");
       setModalOpen(false);
       load();
+      onQueriesChanged?.();
     } catch (err) {
       if (err?.errorFields) return;
       message.error(err.message || "Failed to save");

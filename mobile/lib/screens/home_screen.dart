@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -9,6 +10,8 @@ import '../widgets/fade_toast.dart';
 import 'detail_screen.dart';
 import 'edit_profile_screen.dart';
 import 'login_screen.dart';
+import 'my_queries_screen.dart';
+import 'my_registrations_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -25,6 +28,9 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _isLoading = true;
   final _searchController = TextEditingController();
   final _bellKey = GlobalKey();
+  int _unreadCount = 0;
+  Timer? _notifTimer;
+  bool _lastAuthState = false;
 
   @override
   void initState() {
@@ -33,7 +39,46 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final isAuth = context.read<AuthProvider>().isAuthenticated;
+    if (isAuth != _lastAuthState) {
+      _lastAuthState = isAuth;
+      if (isAuth) {
+        _loadUnreadCount();
+        _notifTimer?.cancel();
+        _notifTimer = Timer.periodic(
+          const Duration(seconds: 15),
+          (_) => _loadUnreadCount(),
+        );
+      } else {
+        _notifTimer?.cancel();
+        _notifTimer = null;
+        if (_unreadCount != 0 && mounted) {
+          setState(() => _unreadCount = 0);
+        }
+      }
+    }
+  }
+
+  Future<void> _loadUnreadCount() async {
+    if (!mounted) return;
+    if (!context.read<AuthProvider>().isAuthenticated) return;
+    try {
+      final res = await ApiService.get('/api/notifications/unread-count');
+      final raw = res is Map ? res['count'] : 0;
+      final count = (raw is num ? raw.toInt() : int.tryParse('$raw') ?? 0);
+      if (mounted && count != _unreadCount) {
+        setState(() => _unreadCount = count < 0 ? 0 : count);
+      }
+    } catch (_) {
+      // Keep last known count on transient errors
+    }
+  }
+
+  @override
   void dispose() {
+    _notifTimer?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -346,14 +391,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   )
                 else
                   Flexible(
-                    child: FutureBuilder<List<dynamic>>(
-                      future: Future.wait([
-                        ApiService.get('/api/queries/my')
-                            .catchError((_) => []),
-                        ApiService.get('/api/programme-interests/my')
-                            .catchError((_) => []),
-                      ]),
-                      builder: (context, snapshot) {
+                    child: FutureBuilder<dynamic>(
+                      future: ApiService.get('/api/notifications/my?take=20')
+                          .catchError((_) => {'unreadCount': 0, 'items': []}),
+                      builder: (dialogCtx, snapshot) {
                         if (snapshot.connectionState ==
                             ConnectionState.waiting) {
                           return const Padding(
@@ -361,46 +402,22 @@ class _HomeScreenState extends State<HomeScreen> {
                             child: Center(child: CircularProgressIndicator()),
                           );
                         }
-                        final queries = (snapshot.data?[0] as List?) ?? [];
-                        final regs = (snapshot.data?[1] as List?) ?? [];
-                        final items = <({
-                          IconData icon,
-                          Color color,
-                          String title,
-                          String subtitle
-                        })>[];
-
-                        for (final q in queries) {
-                          if (q is Map &&
-                              (q['responses'] as List?)?.isNotEmpty == true) {
-                            items.add((
-                              icon: Icons.mark_chat_read_outlined,
-                              color: const Color(0xFF2E6F40),
-                              title: 'Reply on "${q['subject'] ?? 'Inquiry'}"',
-                              subtitle:
-                                  (q['responses'][0]['responseText'] ?? '')
-                                      .toString(),
-                            ));
-                          }
-                        }
-                        for (final r in regs) {
-                          if (r is Map) {
-                            final status = (r['status'] as num?)?.toInt() ?? 0;
-                            final statusLabel = switch (status) {
-                              1 => 'Approved',
-                              2 => 'Rejected',
-                              _ => 'Pending',
-                            };
-                            items.add((
-                              icon: Icons.event_available_outlined,
-                              color: const Color(0xFF9B3C2D),
-                              title: (r['programmeTitle'] ?? 'Event').toString(),
-                              subtitle: 'Status: $statusLabel',
-                            ));
-                          }
+                        final data = snapshot.data;
+                        final rawItems =
+                            (data is Map ? data['items'] as List? : null) ?? [];
+                        final serverUnread = data is Map
+                            ? ((data['unreadCount'] as num?)?.toInt() ?? 0)
+                            : 0;
+                        if (mounted && serverUnread != _unreadCount) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (mounted) {
+                              setState(() => _unreadCount =
+                                  serverUnread < 0 ? 0 : serverUnread);
+                            }
+                          });
                         }
 
-                        if (items.isEmpty) {
+                        if (rawItems.isEmpty) {
                           return const Padding(
                             padding: EdgeInsets.symmetric(vertical: 24),
                             child: Center(
@@ -415,64 +432,177 @@ class _HomeScreenState extends State<HomeScreen> {
                           );
                         }
 
-                        return ListView.separated(
-                          shrinkWrap: true,
-                          itemCount: items.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 8),
-                          itemBuilder: (_, i) {
-                            final n = items[i];
-                            return Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFAF8F4),
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(6),
-                                    decoration: BoxDecoration(
-                                      color: n.color.withValues(alpha: 0.12),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child:
-                                        Icon(n.icon, color: n.color, size: 16),
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (serverUnread > 0)
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton(
+                                  style: TextButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 6, vertical: 2),
                                   ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          n.title,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 13,
-                                            color: Color(0xFF1E1916),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          n.subtitle,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            color: Color(0xFF6F655B),
-                                          ),
-                                        ),
-                                      ],
+                                  onPressed: () async {
+                                    try {
+                                      await ApiService.put(
+                                          '/api/notifications/read-all', {});
+                                      if (mounted) {
+                                        setState(() => _unreadCount = 0);
+                                      }
+                                      if (dialogCtx.mounted) {
+                                        Navigator.pop(dialogCtx);
+                                      }
+                                    } catch (_) {}
+                                  },
+                                  child: const Text(
+                                    'Mark all read',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF9B3C2D),
                                     ),
                                   ),
-                                ],
+                                ),
                               ),
-                            );
-                          },
+                            Flexible(
+                              child: ListView.separated(
+                                shrinkWrap: true,
+                                itemCount: rawItems.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(height: 8),
+                                itemBuilder: (_, i) {
+                                  final item = rawItems[i];
+                                  if (item is! Map) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  final isQuery = item['type'] == 'QueryReply';
+                                  final isRead = item['isRead'] == true;
+                                  final color = isQuery
+                                      ? const Color(0xFF2E6F40)
+                                      : const Color(0xFF9B3C2D);
+                                  final icon = isQuery
+                                      ? Icons.mark_chat_read_outlined
+                                      : Icons.event_available_outlined;
+
+                                  return InkWell(
+                                    borderRadius: BorderRadius.circular(14),
+                                    onTap: () async {
+                                      final id = item['id'];
+                                      if (!isRead && id != null) {
+                                        try {
+                                          await ApiService.put(
+                                              '/api/notifications/$id/read',
+                                              {});
+                                          if (mounted) {
+                                            setState(() {
+                                              _unreadCount = _unreadCount > 0
+                                                  ? _unreadCount - 1
+                                                  : 0;
+                                            });
+                                          }
+                                        } catch (_) {}
+                                      }
+                                      if (dialogCtx.mounted) {
+                                        Navigator.pop(dialogCtx);
+                                      }
+                                      if (!mounted) return;
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => isQuery
+                                              ? const MyQueriesScreen()
+                                              : const MyRegistrationsScreen(),
+                                        ),
+                                      );
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: isRead
+                                            ? const Color(0xFFFAF8F4)
+                                            : const Color(0xFFFDF2EF),
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.all(6),
+                                            decoration: BoxDecoration(
+                                              color:
+                                                  color.withValues(alpha: 0.12),
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: Icon(icon,
+                                                color: color, size: 16),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Row(
+                                                  children: [
+                                                    Expanded(
+                                                      child: Text(
+                                                        (item['title'] ??
+                                                                'Notification')
+                                                            .toString(),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: const TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                          fontSize: 13,
+                                                          color:
+                                                              Color(0xFF1E1916),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    if (!isRead)
+                                                      Container(
+                                                        width: 7,
+                                                        height: 7,
+                                                        margin: const EdgeInsets
+                                                            .only(left: 6),
+                                                        decoration:
+                                                            const BoxDecoration(
+                                                          color:
+                                                              Color(0xFFDC2626),
+                                                          shape:
+                                                              BoxShape.circle,
+                                                        ),
+                                                      ),
+                                                  ],
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  (item['message'] ?? '')
+                                                      .toString(),
+                                                  maxLines: 2,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    fontSize: 12,
+                                                    color: Color(0xFF6F655B),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
                         );
                       },
                     ),
@@ -538,27 +668,67 @@ class _HomeScreenState extends State<HomeScreen> {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Container(
-                              key: _bellKey,
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.06),
-                                    blurRadius: 12,
-                                    offset: const Offset(0, 4),
+                            Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Container(
+                                  key: _bellKey,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    shape: BoxShape.circle,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color:
+                                            Colors.black.withValues(alpha: 0.06),
+                                        blurRadius: 12,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                              child: IconButton(
-                                icon: const Icon(
-                                  Icons.notifications_none_rounded,
-                                  color: Color(0xFF1E1916),
+                                  child: IconButton(
+                                    icon: const Icon(
+                                      Icons.notifications_none_rounded,
+                                      color: Color(0xFF1E1916),
+                                    ),
+                                    tooltip: 'Notifications',
+                                    onPressed: _openNotificationsSheet,
+                                  ),
                                 ),
-                                tooltip: 'Notifications',
-                                onPressed: _openNotificationsSheet,
-                              ),
+                                if (auth.isAuthenticated && _unreadCount > 0)
+                                  Positioned(
+                                    right: -2,
+                                    top: -2,
+                                    child: IgnorePointer(
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 5, vertical: 2),
+                                        constraints: const BoxConstraints(
+                                          minWidth: 18,
+                                          minHeight: 18,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFDC2626),
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                          border: Border.all(
+                                              color: Colors.white, width: 1.5),
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: Text(
+                                          _unreadCount > 99
+                                              ? '99+'
+                                              : '$_unreadCount',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                            height: 1,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
                             const SizedBox(width: 8),
                             if (auth.isAuthenticated)
